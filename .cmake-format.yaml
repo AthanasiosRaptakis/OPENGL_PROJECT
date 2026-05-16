@@ -1,0 +1,33 @@
+# Options affecting formatting.
+format:
+  # How wide to allow formatted cmake files
+  line_width: 80
+  
+  # How many spaces to tab for indent
+  tab_size: 4
+  
+  # Format command names consistently as 'lower'
+  command_case: 'lower'
+  
+  # Format keywords (PUBLIC, PRIVATE) consistently as 'upper'
+  keyword_case: 'upper'
+
+  # If a command has more than this many arguments, wrap to vertical
+  max_subargs_per_line: 1
+  max_pargs_per_line: 1
+  # Force these commands to always use a wrapped/vertical layout
+  # This fixes your 'target_link_libraries' issue
+  always_wrap:
+    - target_link_libraries
+    - target_include_directories
+    - target_sources
+    - set_target_properties
+
+  # Align trailing parenthesis to the start of the statement
+  dangle_parens: true
+  dangle_align: prefix
+
+# Options affecting comment reflow and formatting
+markup:
+  # Disable comment reflow to keep manual formatting in comments
+  enable_markup: false
