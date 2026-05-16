@@ -1,0 +1,55 @@
+#ifndef OPENGLRENDERER_HPP
+#define OPENGLRENDERER_HPP
+
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <condition_variable>
+#include <atomic>
+
+#include <ICameraListener.hpp>
+
+#include <context/RenderingContext.hpp>
+#include <shaders/ShaderProgram.hpp>
+#include <CameraFrame.hpp>
+#include <meshes/QuadMesh.hpp>
+
+using namespace perception::video::api;
+
+namespace visualization::renderer
+{
+
+    class OpenGLRenderer : public ICameraListener
+    {
+    public:
+        OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx);
+
+        bool initializeShaders();
+
+        void startRendering();
+        void stopRendering();
+
+        void onFrameAvailable(std::shared_ptr<CameraFrame> frame) override;
+
+        ~OpenGLRenderer() override;
+
+    private:
+        void render();
+        void draw();
+
+        void initializeTexture();
+
+        std::shared_ptr<visualization::context::RenderingContext> m_ctx = nullptr;
+        std::shared_ptr<shaders::ShaderProgram> m_shaderProgram = nullptr;
+        std::shared_ptr<CameraFrame> m_frame = nullptr;
+        std::mutex m_frameMutex;
+        GLuint m_textureId;
+        GLuint m_copyTextureId = 0;
+        GLint m_cameraSamplerLocation;
+        meshes::QuadMesh m_quadMesh;
+        std::thread m_renderThread;
+        std::atomic<bool> m_running = false;
+    };
+}
+
+#endif
