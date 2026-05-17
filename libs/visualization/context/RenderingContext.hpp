@@ -109,7 +109,10 @@ namespace visualization::context
 
         void freeEglImage(EGLImageKHR image)
         {
-            eglDestroyImageKHR(m_display, image);
+            if (m_eglDisplay != EGL_NO_DISPLAY && image != EGL_NO_IMAGE_KHR)
+            {
+                eglDestroyImageKHR(m_eglDisplay, image);
+            }
         }
 
         void initializeExtensions()
