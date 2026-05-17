@@ -105,12 +105,6 @@ namespace perception::video
                 return;
             }
 
-            // std::function<void()> releaseCallback = [this, request]()
-            // {
-            //    request->reuse(libcamera::Request::ReuseBuffers);
-            //    this->m_camera->queueRequest(request);
-            //};
-
             std::vector<uint8_t> rgbBytes(size);
 
             std::cout<<" Camera captured size: " <<size<<", id: "<<id<< std::endl;
@@ -118,8 +112,7 @@ namespace perception::video
 
             munmap(kernelAddress, size);
 
-            auto cameraframe = std::make_shared<api::CameraFrame>(std::move(rgbBytes), timestamp, id);//, releaseCallback);
-
+            auto cameraframe = std::make_shared<api::CameraFrame>(std::move(rgbBytes), timestamp, id);
             updateListeners(cameraframe);
             request->reuse(libcamera::Request::ReuseBuffers);
             m_camera->queueRequest(request);
