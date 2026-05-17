@@ -19,17 +19,20 @@ namespace perception::video
         m_nativeCamera->requestCompleted.disconnect(this);
         m_nativeCamera->stop();
     }
+
     void Camera::setConfig()
     {
         m_config = m_nativeCamera->generateConfiguration({libcamera::StreamRole::VideoRecording});
         libcamera::StreamConfiguration &streamConfig = (*m_config)[0];
-        streamConfig.pixelFormat = libcamera::formats::YUYV; // RGB888
+        streamConfig.pixelFormat = libcamera::formats::YUYV;
         streamConfig.size.width = 1280;
-        streamConfig.size.height = 960;
-        //streamConfig.bufferCount = 1;
+        streamConfig.size.height = 720;
+        // streamConfig.bufferCount = 1;
         m_config->validate();
-        std::cout << "Camera Validated Buffer Count: " << streamConfig.bufferCount << std::endl; 
+        std::cout << "Camera Validated Buffer Count: " << streamConfig.bufferCount << std::endl;
         m_nativeCamera->configure(m_config.get());
+        std::cout << "REAL Hardware Pixel Format: " << streamConfig.pixelFormat.toString() << std::endl;
+        std::cout << "REAL Hardware Resolution: " << streamConfig.size.toString() << std::endl;
     }
 
     libcamera::StreamConfiguration &Camera::getStreamConfig()

@@ -18,6 +18,12 @@ using namespace perception::video::api;
 
 namespace visualization::renderer
 {
+    struct ImageTexture
+    {
+        RawBytes data = {};
+        TimeStamp timestamp = 0;
+        BufferId id = 0;
+    };
 
     class OpenGLRenderer : public ICameraListener
     {
@@ -41,7 +47,7 @@ namespace visualization::renderer
 
         std::shared_ptr<visualization::context::RenderingContext> m_ctx = nullptr;
         std::shared_ptr<shaders::ShaderProgram> m_shaderProgram = nullptr;
-        std::shared_ptr<CameraFrame> m_frame = nullptr;
+        ImageTexture m_CameraTex;
         std::mutex m_frameMutex;
         GLuint m_textureId;
         GLuint m_copyTextureId = 0;

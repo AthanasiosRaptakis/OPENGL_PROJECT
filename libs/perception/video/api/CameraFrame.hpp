@@ -10,14 +10,22 @@ namespace perception::video::api
     using TimeStamp = uint64_t;
     using BufferId = uint64_t;
     using FileDescriptor = int;
+    using RawBytes = std::vector<uint8_t>;
 
     class CameraFrame
     {
     public:
-        CameraFrame(TimeStamp t, BufferId id, FileDescriptor fd, std::function<void()> callback) : m_timestamp(t),
-                                                                                                   m_id(id),
-                                                                                                   m_fd(fd),
-                                                                                                   m_releaseCallback(callback)
+        CameraFrame() : m_data({}),
+                        m_timestamp(0),
+                        m_id(0)//,
+                        //m_releaseCallback(nullptr)
+        {
+        }
+        //, std::function<void()> callback
+        CameraFrame(RawBytes &&data, TimeStamp t, BufferId id) : m_data(std::move(data)),
+                                                                 m_timestamp(t),
+                                                                 m_id(id) //,
+                                                                          // m_releaseCallback(callback)
         {
         }
 
@@ -30,31 +38,34 @@ namespace perception::video::api
         {
             return m_id;
         }
-        FileDescriptor getFd()
+
+        RawBytes getData()
         {
-            return m_fd;
+            return m_data;
         }
 
         ~CameraFrame()
         {
-            std::cout << "Release Camera Frame Id: " << m_id << std::endl;
-            release();
+            //std::cout << "Release Camera Frame Id: " << m_id << std::endl;
+            // m_data.clear();
+            // release();
         }
 
     private:
-        const TimeStamp m_timestamp;
-        const BufferId m_id;
-        const FileDescriptor m_fd;
-        std::function<void()> m_releaseCallback;
-
-        void release()
-        {
-            if (m_releaseCallback)
-            {
-                m_releaseCallback();
-                m_releaseCallback = nullptr;
-            }
-        }
+        RawBytes m_data = {};
+        TimeStamp m_timestamp;
+        BufferId m_id;
+        // std::function<void()> m_releaseCallback;
+        /*
+                void release()
+                {
+                    if (m_releaseCallback)
+                    {
+                        m_releaseCallback();
+                        m_releaseCallback = nullptr;
+                    }
+                }
+        */
     };
 }
 #endif

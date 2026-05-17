@@ -1,5 +1,7 @@
 #include "CameraSession.hpp"
 #include <iostream>
+#include <sys/mman.h>
+#include <cstring>
 
 namespace perception::video
 {
@@ -88,23 +90,39 @@ namespace perception::video
 
         libcamera::FrameBuffer *buffer = request->findBuffer(m_stream.get());
         auto &metadata = buffer->metadata();
-
         if (libcamera::FrameMetadata::FrameError != metadata.status)
         {
 
             api::TimeStamp timestamp = buffer->metadata().timestamp;
             api::BufferId id = buffer->cookie();
             api::FileDescriptor fd = buffer->planes()[0].fd.get();
+            size_t size = buffer->planes()[0].length;
 
-            std::function<void()> releaseCallback = [this, request]()
+            void *kernelAddress = mmap(NULL, size, PROT_READ, MAP_SHARED, fd, 0);
+            if (kernelAddress == MAP_FAILED)
             {
-                request->reuse(libcamera::Request::ReuseBuffers);
-                this->m_camera->queueRequest(request);
-            };
+                std::cout << " Failed to get RGB image from camera!" << std::endl;
+                return;
+            }
 
-            auto cameraframe = std::make_shared<api::CameraFrame>(timestamp, id, fd, releaseCallback);
+            // std::function<void()> releaseCallback = [this, request]()
+            // {
+            //    request->reuse(libcamera::Request::ReuseBuffers);
+            //    this->m_camera->queueRequest(request);
+            //};
+
+            std::vector<uint8_t> rgbBytes(size);
+
+            std::cout<<" Camera captured size: " <<size<<", id: "<<id<< std::endl;
+            std::memcpy(rgbBytes.data(), kernelAddress, size);
+
+            munmap(kernelAddress, size);
+
+            auto cameraframe = std::make_shared<api::CameraFrame>(std::move(rgbBytes), timestamp, id);//, releaseCallback);
 
             updateListeners(cameraframe);
+            request->reuse(libcamera::Request::ReuseBuffers);
+            m_camera->queueRequest(request);
         }
         else
         {

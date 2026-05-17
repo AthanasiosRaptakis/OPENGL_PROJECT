@@ -53,7 +53,7 @@ namespace visualization::renderer
             return false;
         }
 
-        shaders::Shader fs(shaders::source::fsSourceZeroCopy, GL_FRAGMENT_SHADER);
+        shaders::Shader fs(shaders::source::fsSourceYUYV, GL_FRAGMENT_SHADER);
 
         if (!fs.compile())
         {
@@ -89,14 +89,14 @@ namespace visualization::renderer
     void OpenGLRenderer::initializeTexture()
     {
         glGenTextures(1, &m_textureId);
-        // glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_textureId);
+        glBindTexture(GL_TEXTURE_2D, m_textureId);
 
-        glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-        // glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     OpenGLRenderer::~OpenGLRenderer()
@@ -123,21 +123,16 @@ namespace visualization::renderer
 
     void OpenGLRenderer::draw()
     {
-        std::shared_ptr<CameraFrame> frame = nullptr;
-        EGLImageKHR eglImage;
+        ImageTexture camTex;
         {
             std::lock_guard<std::mutex> lock(m_frameMutex);
-            frame = m_frame;
-        }
-        if (nullptr == frame)
-        {
-            return;
+            camTex = m_CameraTex;
         }
 
-        eglImage = m_ctx->getEglImage(frame->getId(), frame->getFd(), 1280, 960, 2560);
-
-        if (EGL_NO_IMAGE_KHR == eglImage)
+        if (camTex.data.empty() )//|| camTex.data.size() != 614400)
         {
+            m_ctx->swapBuffers();
+            std::cout << "Draw - camera Texture not OK " << camTex.data.size() << std::endl;
             return;
         }
 
@@ -148,31 +143,28 @@ namespace visualization::renderer
         glUseProgram(m_shaderProgram->getId());
         glUniform1i(m_cameraSamplerLocation, 0);
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_textureId);
-        glEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, eglImage);
+
+        glBindTexture(GL_TEXTURE_2D, m_textureId);
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 640, 720, 0, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
+        //glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 640, 480, 0, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
 
         m_quadMesh.draw();
 
-        // glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
-        // glUseProgram(0);
-        //glFlush();
-
-        std::cout << "SwapBuffers: Id: " << frame->getId() << std::endl;
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glUseProgram(0);
 
         m_ctx->swapBuffers();
-
-        //glFinish();
-
-        m_ctx->freeEglImage(eglImage);
     }
 
     void OpenGLRenderer::onFrameAvailable(std::shared_ptr<CameraFrame> frame)
     {
-        if (nullptr != frame || (!m_running))
+        std::lock_guard<std::mutex> lock(m_frameMutex);
+        if (nullptr != frame)
         {
-            std::lock_guard<std::mutex> lock(m_frameMutex);
-            m_frame.reset();
-            m_frame = frame;
+            m_CameraTex.data = frame->getData();
+            m_CameraTex.timestamp = frame->getTime();
+            m_CameraTex.id = frame->getId();
             std::cout << "onFrameAvailable: Id: " << frame->getId() << std::endl;
         }
     }

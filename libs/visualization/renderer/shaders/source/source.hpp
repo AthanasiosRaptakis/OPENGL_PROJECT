@@ -42,6 +42,51 @@ namespace visualization::renderer::shaders::source
         }
     )glsl";
 
+    // Fragment Shader source code
+    constexpr const char *fsSource = R"glsl(
+        #version 320 es
+        precision mediump float;
+        
+        in vec2 vTexCoord; 
+        
+        out vec4 FragColor;
+        uniform sampler2D u_CameraTexture;
+          void main() {
+            FragColor = vec4(texture(u_CameraTexture, vec2(vTexCoord.x, vTexCoord.y)).rgb, 1.0);
+        }
+    )glsl";
+
+    // Fragment Shader source code YUYV
+    constexpr const char *fsSourceYUYV = R"glsl(
+        #version 320 es
+        precision mediump float;
+        
+        in vec2 vTexCoord; 
+        
+        out vec4 FragColor;
+        uniform sampler2D u_CameraTexture;
+        void main() {
+    vec2 uv = vec2(vTexCoord.x, vTexCoord.y);
+    vec4 texel = texture(u_CameraTexture, uv);
+    
+    float y, u, v;
+    
+    if (mod(gl_FragCoord.x, 2.0) < 1.0) {
+        y = texel.r; 
+    } else {
+        y = texel.b; 
+    }
+    
+    v = texel.g - 0.5;
+    u = texel.a - 0.5; 
+    float r = y + 1.403 * v;
+    float g = y - 0.344 * u - 0.714 * v;
+    float b = y + 1.773 * u;
+    
+    FragColor = vec4(b, g, r, 1.0);
+}
+    )glsl";
+
 }
 
 #endif
