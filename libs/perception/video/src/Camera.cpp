@@ -27,7 +27,6 @@ namespace perception::video
         streamConfig.pixelFormat = libcamera::formats::YUYV;
         streamConfig.size.width = 1280;
         streamConfig.size.height = 720;
-        // streamConfig.bufferCount = 1;
         m_config->validate();
         std::cout << "Camera Validated Buffer Count: " << streamConfig.bufferCount << std::endl;
         m_nativeCamera->configure(m_config.get());

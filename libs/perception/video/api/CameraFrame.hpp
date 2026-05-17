@@ -17,15 +17,13 @@ namespace perception::video::api
     public:
         CameraFrame() : m_data({}),
                         m_timestamp(0),
-                        m_id(0)//,
-                        //m_releaseCallback(nullptr)
+                        m_id(0)
         {
         }
         //, std::function<void()> callback
         CameraFrame(RawBytes &&data, TimeStamp t, BufferId id) : m_data(std::move(data)),
                                                                  m_timestamp(t),
-                                                                 m_id(id) //,
-                                                                          // m_releaseCallback(callback)
+                                                                 m_id(id)
         {
         }
 
@@ -46,26 +44,13 @@ namespace perception::video::api
 
         ~CameraFrame()
         {
-            //std::cout << "Release Camera Frame Id: " << m_id << std::endl;
-            // m_data.clear();
-            // release();
+            m_data.clear();
         }
 
     private:
         RawBytes m_data = {};
         TimeStamp m_timestamp;
         BufferId m_id;
-        // std::function<void()> m_releaseCallback;
-        /*
-                void release()
-                {
-                    if (m_releaseCallback)
-                    {
-                        m_releaseCallback();
-                        m_releaseCallback = nullptr;
-                    }
-                }
-        */
     };
 }
 #endif
