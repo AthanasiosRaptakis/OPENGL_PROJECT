@@ -74,9 +74,9 @@ constexpr const char *fsSourceYUYV = R"glsl(
         
         float y;
         if (mod(floor(pixelX), 2.0) < 1.0) {
-            y = texel.r; // Ζυγό pixel -> Y0
+            y = texel.r; 
         } else {
-            y = texel.b; // Μονό pixel -> Y1
+            y = texel.b; 
         }
         
         float u = texel.g - 0.5; 
