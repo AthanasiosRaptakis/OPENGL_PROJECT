@@ -12,23 +12,15 @@
 #include <X11/Xlib.h>
 
 #include <iostream>
-#include <unordered_map>
-
-#include <ViewPort.hpp>
 
 namespace visualization::context
 {
-    inline PFNEGLCREATEIMAGEKHRPROC eglCreateImageKHR = nullptr;
-    inline PFNEGLDESTROYIMAGEKHRPROC eglDestroyImageKHR = nullptr;
-    inline PFNGLEGLIMAGETARGETTEXTURE2DOESPROC glEGLImageTargetTexture2DOES = nullptr;
-
     class RenderingContext
     {
 
     public:
-        RenderingContext(ViewPort const &viewPort, Display *display)
-            : m_viewPort(viewPort),
-              m_display(display)
+        RenderingContext( Display *display)
+            :m_display(display)
         {
             setUp();
         }
@@ -80,50 +72,12 @@ namespace visualization::context
         {
             if (eglSwapInterval(m_eglDisplay, 1) == EGL_FALSE)
             {
-                std::cout << "WARNING: eglSwapInterval failed! Error code: "
+                std::cout << "VSync Initialization Failed! error: "
                           << eglGetError() << std::endl;
             }
             else
             {
-                std::cout << "SUCCESS: V-Sync interval set to 1" << std::endl;
-            }
-        }
-
-        EGLImageKHR getEglImage(uint64_t bufferId, int fd, uint32_t width, uint32_t height, uint32_t stride)
-        {
-
-            EGLint attribs[] = {
-                EGL_WIDTH, static_cast<EGLint>(width),
-                EGL_HEIGHT, static_cast<EGLint>(height),
-                EGL_LINUX_DRM_FOURCC_EXT, DRM_FORMAT_YUYV,
-                EGL_DMA_BUF_PLANE0_FD_EXT, fd,
-                EGL_DMA_BUF_PLANE0_OFFSET_EXT, 0,
-                EGL_DMA_BUF_PLANE0_PITCH_EXT, static_cast<EGLint>(stride),
-                // EGL_IMPORT_SYNC_TYPE_EXT, EGL_IMPORT_IMPLICIT_SYNC_EXT,
-                EGL_NONE};
-
-            std::cout << "Creating EGLImage for Buffer ID: " << bufferId << std::endl;
-
-            return eglCreateImageKHR(m_eglDisplay, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, NULL, attribs);
-        }
-
-        void freeEglImage(EGLImageKHR image)
-        {
-            if (m_eglDisplay != EGL_NO_DISPLAY && image != EGL_NO_IMAGE_KHR)
-            {
-                eglDestroyImageKHR(m_eglDisplay, image);
-            }
-        }
-
-        void initializeExtensions()
-        {
-            eglCreateImageKHR = (PFNEGLCREATEIMAGEKHRPROC)eglGetProcAddress("eglCreateImageKHR");
-            eglDestroyImageKHR = (PFNEGLDESTROYIMAGEKHRPROC)eglGetProcAddress("eglDestroyImageKHR");
-            glEGLImageTargetTexture2DOES = (PFNGLEGLIMAGETARGETTEXTURE2DOESPROC)eglGetProcAddress("glEGLImageTargetTexture2DOES");
-
-            if (!eglCreateImageKHR || !eglDestroyImageKHR || !glEGLImageTargetTexture2DOES)
-            {
-                std::cout << "Initialize extentions failed!" << std::endl;
+                std::cout << "SUCCESS: V-Sync is Active!" << std::endl;
             }
         }
 
@@ -142,22 +96,11 @@ namespace visualization::context
             eglInitialize(m_eglDisplay, &m_major, &m_minor);
             // TODO: Test if available version is OK ex. 3.2
 
-            // Bind embeded version API
             eglBindAPI(EGL_OPENGL_ES_API);
-
-            /*EGLint configAttributes[] = {
-                  EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-                  EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-                  EGL_RED_SIZE, 8,
-                  EGL_GREEN_SIZE, 8,
-                  EGL_BLUE_SIZE, 8,
-                  EGL_DEPTH_SIZE, 24,
-                  EGL_NONE};*/
 
             EGLint configAttributes[] = {
                 EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
                 EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-
                 EGL_RED_SIZE, 8,
                 EGL_GREEN_SIZE, 8,
                 EGL_BLUE_SIZE, 8,
@@ -181,7 +124,6 @@ namespace visualization::context
         }
 
     private:
-        ViewPort m_viewPort;
         Display *m_display;
         EGLContext m_ctx;
         EGLSurface m_eglSurface;
