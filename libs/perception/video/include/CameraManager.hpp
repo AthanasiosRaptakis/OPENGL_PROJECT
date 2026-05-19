@@ -1,15 +1,16 @@
 #ifndef CAMERAMANAGER_HPP
 #define CAMERAMANAGER_HPP
 
+#include <Camera.hpp>
+
 #include <memory>
 #include <libcamera/libcamera/camera_manager.h>
-#include <Camera.hpp>
 namespace perception::video
 {
     class CameraManager
     {
     public:
-        CameraManager();
+        CameraManager(config::CameraConfig const & config);
 
         std::shared_ptr<video::Camera> getCamera();
 

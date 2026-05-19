@@ -16,6 +16,7 @@ add_library(
 target_include_directories(
     visualization
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+           ${CMAKE_CURRENT_SOURCE_DIR}/context
            ${CMAKE_CURRENT_SOURCE_DIR}/renderer/include
            ${CMAKE_CURRENT_SOURCE_DIR}/renderer/shaders
            ${CMAKE_CURRENT_SOURCE_DIR}/renderer/meshes
@@ -28,8 +29,8 @@ pkg_check_modules(GLESv3 REQUIRED glesv2)
 
 target_link_libraries(
     visualization
-    PRIVATE perception
-    PUBLIC ${X11_LIBRARIES} ${EGL_LIB} ${GLES_LIB} ${GLESv3_LIBRARIES}
+    PRIVATE perception config ${X11_LIBRARIES} ${EGL_LIB} ${GLES_LIB}
+            ${GLESv3_LIBRARIES}
 )
 
 target_compile_features(visualization PUBLIC cxx_std_17)

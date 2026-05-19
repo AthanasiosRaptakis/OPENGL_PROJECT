@@ -9,11 +9,14 @@
 
 #include <ICameraListener.hpp>
 
+#include <Config.hpp>
 #include <context/RenderingContext.hpp>
 #include <shaders/ShaderProgram.hpp>
 #include <CameraFrame.hpp>
 #include <meshes/QuadMesh.hpp>
+#include <ViewPort.hpp>
 
+using namespace config;
 using namespace perception::video::api;
 
 namespace visualization::renderer
@@ -23,12 +26,15 @@ namespace visualization::renderer
         RawBytes data = {};
         TimeStamp timestamp = 0;
         BufferId id = 0;
+        PixelFormat format = PixelFormat::UNDEFINED;
+        width w = 0;
+        height h = 0;
     };
 
     class OpenGLRenderer : public ICameraListener
     {
     public:
-        OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx);
+        OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx, ViewPort const &viewport);
 
         bool initializeShaders();
 
@@ -44,17 +50,19 @@ namespace visualization::renderer
         void draw();
 
         void initializeTexture();
+        void setViewPort();
 
         std::shared_ptr<visualization::context::RenderingContext> m_ctx = nullptr;
+        ViewPort const m_viewport;
         std::shared_ptr<shaders::ShaderProgram> m_shaderProgram = nullptr;
         ImageTexture m_CameraTex;
         std::mutex m_frameMutex;
         GLuint m_textureId;
-        GLuint m_copyTextureId = 0;
         GLint m_cameraSamplerLocation;
         meshes::QuadMesh m_quadMesh;
         std::thread m_renderThread;
         std::atomic<bool> m_running = false;
+        std::atomic<bool> m_textureInitialized = false;
     };
 }
 

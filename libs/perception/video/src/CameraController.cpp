@@ -3,9 +3,9 @@
 namespace perception::video
 {
 
-    CameraController::CameraController()
+    CameraController::CameraController(config::CameraConfig const & config)
     {
-        m_manager = std::make_unique<CameraManager>();
+        m_manager = std::make_unique<CameraManager>(config);
         m_cameraSession = std::make_unique<CameraSession>(m_manager->getCamera());
     }
 

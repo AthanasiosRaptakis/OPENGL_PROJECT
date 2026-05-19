@@ -1,0 +1,12 @@
+{
+  "camera": {
+    "SensorId":"Logitech HD 720p",
+    "format": "YUYV",
+    "width": 1280,
+    "height": 720
+  },
+  "viewport":{
+    "width": 1280,
+    "height": 720
+  }
+}

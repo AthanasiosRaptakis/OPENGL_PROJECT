@@ -4,7 +4,8 @@
 namespace perception::video
 {
 
-    Camera::Camera(std::shared_ptr<libcamera::Camera> const &cam) : m_nativeCamera(cam)
+    Camera::Camera(std::shared_ptr<libcamera::Camera> const &cam, config::CameraConfig const &params) : m_nativeCamera(cam),
+                                                                                                        m_parameters(params)
     {
         m_nativeCamera->acquire();
     }
@@ -24,12 +25,25 @@ namespace perception::video
     {
         m_config = m_nativeCamera->generateConfiguration({libcamera::StreamRole::VideoRecording});
         libcamera::StreamConfiguration &streamConfig = (*m_config)[0];
-        streamConfig.pixelFormat = libcamera::formats::YUYV;
-        streamConfig.size.width = 1280;
-        streamConfig.size.height = 720;
+
+        if (config::PixelFormat::YUYV == m_parameters.pixelFormat)
+        {
+            streamConfig.pixelFormat = libcamera::formats::YUYV;
+            streamConfig.size.width = 1280;
+            streamConfig.size.height = 720;
+        }
+        else if (config::PixelFormat::RGBA == m_parameters.pixelFormat)
+        {
+            streamConfig.pixelFormat = libcamera::formats::RGBA8888;
+            streamConfig.size.width = 1280;
+            streamConfig.size.height = 720;
+        }
+
         m_config->validate();
         std::cout << "Camera Validated Buffer Count: " << streamConfig.bufferCount << std::endl;
+
         m_nativeCamera->configure(m_config.get());
+
         std::cout << "REAL Hardware Pixel Format: " << streamConfig.pixelFormat.toString() << std::endl;
         std::cout << "REAL Hardware Resolution: " << streamConfig.size.toString() << std::endl;
     }
@@ -57,6 +71,11 @@ namespace perception::video
     void Camera::queueRequest(libcamera::Request *request)
     {
         m_nativeCamera->queueRequest(request);
+    }
+
+    config::CameraConfig const &Camera::getParams()
+    {
+        return m_parameters;
     }
 
     Camera::~Camera()

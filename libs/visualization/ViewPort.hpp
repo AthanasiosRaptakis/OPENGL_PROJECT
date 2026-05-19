@@ -4,6 +4,13 @@ namespace visualization
 {
     struct ViewPort
     {
+        ViewPort() : x0(0),
+                     y0(0),
+                     width(0),
+                     height(0)
+        {
+        }
+
         ViewPort(int x, int y, unsigned int w, unsigned int h) : x0(x),
                                                                  y0(y),
                                                                  width(w),

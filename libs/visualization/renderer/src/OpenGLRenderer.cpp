@@ -12,12 +12,12 @@ using namespace visualization::context;
 
 namespace visualization::renderer
 {
-    OpenGLRenderer::OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx) : m_ctx(ctx)
+    OpenGLRenderer::OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx, ViewPort const &viewport) : m_ctx(ctx),
+                                                                                                                                     m_viewport(viewport)
     {
         m_ctx->generateSurface();
         m_ctx->makeCurrent();
         m_ctx->enableVsync();
-        m_ctx->initializeExtensions();
         initializeTexture();
         initializeShaders();
         m_quadMesh.initialize();
@@ -99,6 +99,11 @@ namespace visualization::renderer
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
+    void OpenGLRenderer::setViewPort()
+    {
+        glViewport(m_viewport.x0, m_viewport.y0, m_viewport.height, m_viewport.width);
+    }
+
     OpenGLRenderer::~OpenGLRenderer()
     {
         m_running = false;
@@ -129,16 +134,17 @@ namespace visualization::renderer
             camTex = m_CameraTex;
         }
 
-        if (camTex.data.empty() )//|| camTex.data.size() != 614400)
+        if (camTex.data.empty()) //|| camTex.data.size() != 614400)
         {
             m_ctx->swapBuffers();
             std::cout << "Draw - camera Texture not OK " << camTex.data.size() << std::endl;
             return;
         }
 
-        glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glViewport(0, 0, 1280, 960);
+
+        setViewPort();
 
         glUseProgram(m_shaderProgram->getId());
         glUniform1i(m_cameraSamplerLocation, 0);
@@ -146,13 +152,32 @@ namespace visualization::renderer
 
         glBindTexture(GL_TEXTURE_2D, m_textureId);
 
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 640, 720, 0, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
-        //glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 640, 480, 0, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
+        GLsizei w;
+        GLsizei h;
+
+        if (PixelFormat::YUYV == camTex.format)
+        {
+            w = camTex.w / 2;
+            h = camTex.h;
+        }
+        else if (PixelFormat::RGBA == camTex.format)
+        {
+            w = camTex.w;
+            h = camTex.h;
+        }
+
+        if (!m_textureInitialized)
+        {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
+            m_textureInitialized = true;
+            std::cout << "Texture2D Initialized" << std::endl;
+        }
+        else
+        {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
+        }
 
         m_quadMesh.draw();
-
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glUseProgram(0);
 
         m_ctx->swapBuffers();
     }
@@ -163,9 +188,11 @@ namespace visualization::renderer
         if (nullptr != frame)
         {
             m_CameraTex.data = frame->getData();
-            m_CameraTex.timestamp = frame->getTime();
-            m_CameraTex.id = frame->getId();
-            std::cout << "onFrameAvailable: Id: " << frame->getId() << std::endl;
+            m_CameraTex.timestamp = frame->getMetadata().timestamp;
+            m_CameraTex.id = frame->getMetadata().id;
+            m_CameraTex.format = frame->getMetadata().format;
+
+            std::cout << "onFrameAvailable: Id: " << m_CameraTex.id << std::endl;
         }
     }
 }

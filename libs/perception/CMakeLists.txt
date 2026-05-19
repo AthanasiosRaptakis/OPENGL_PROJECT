@@ -29,7 +29,7 @@ target_include_directories(
 
 target_link_libraries(
     perception
-    PUBLIC ${LIBCAMERA_LIBRARIES}
+    PUBLIC config ${LIBCAMERA_LIBRARIES}
 )
 
 target_compile_features(perception PUBLIC cxx_std_17)

@@ -107,13 +107,19 @@ namespace perception::video
 
             std::vector<uint8_t> rgbBytes(size);
 
-            std::cout<<" Camera captured size: " <<size<<", id: "<<id<< std::endl;
+            std::cout << " Camera captured size: " << size << ", id: " << id << std::endl;
             std::memcpy(rgbBytes.data(), kernelAddress, size);
 
             munmap(kernelAddress, size);
 
-            auto cameraframe = std::make_shared<api::CameraFrame>(std::move(rgbBytes), timestamp, id);
+            auto params = m_camera->getParams();
+            api::Metadata metadata={timestamp, id, params.width, params.height, params.pixelFormat};
+
+            auto cameraframe = std::make_shared<api::CameraFrame>(std::move(rgbBytes), metadata);
+
             updateListeners(cameraframe);
+
+            // reuse request
             request->reuse(libcamera::Request::ReuseBuffers);
             m_camera->queueRequest(request);
         }

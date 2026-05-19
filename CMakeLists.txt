@@ -14,8 +14,10 @@ find_package(X11 REQUIRED)
 find_package(OpenGL REQUIRED COMPONENTS EGL)
 
 # Internal libraries
+add_subdirectory(ext)
+
 add_subdirectory(libs/visualization)
 add_subdirectory(libs/perception)
-
+add_subdirectory(libs/config)
 # Applications
 add_subdirectory(apps/host)

@@ -1,6 +1,8 @@
 #ifndef CAMERAFRAME_HPP
 #define CAMERAFRAME_HPP
 
+#include <Config.hpp>
+
 #include <functional>
 #include <iostream>
 #include <cstdint>
@@ -10,47 +12,46 @@ namespace perception::video::api
     using TimeStamp = uint64_t;
     using BufferId = uint64_t;
     using FileDescriptor = int;
+
+    using width = uint8_t;
+    using height = uint8_t;
+
     using RawBytes = std::vector<uint8_t>;
+
+    struct Metadata
+    {
+        TimeStamp timestamp = 0;
+        BufferId id = 0;
+        width w = 0;
+        height h = 0;
+        config::PixelFormat format = config::PixelFormat::UNDEFINED;
+    };
 
     class CameraFrame
     {
     public:
-        CameraFrame() : m_data({}),
-                        m_timestamp(0),
-                        m_id(0)
-        {
-        }
-        //, std::function<void()> callback
-        CameraFrame(RawBytes &&data, TimeStamp t, BufferId id) : m_data(std::move(data)),
-                                                                 m_timestamp(t),
-                                                                 m_id(id)
+        CameraFrame(RawBytes &&data, Metadata const &info) : m_data(std::move(data)),
+                                                             m_metadata(info)
         {
         }
 
-        TimeStamp getTime()
+        Metadata const &getMetadata()
         {
-            return m_timestamp;
+            return m_metadata;
         }
 
-        BufferId getId()
-        {
-            return m_id;
-        }
-
-        RawBytes getData()
+        RawBytes const &getData()
         {
             return m_data;
         }
 
         ~CameraFrame()
         {
-            m_data.clear();
         }
 
     private:
-        RawBytes m_data = {};
-        TimeStamp m_timestamp;
-        BufferId m_id;
+        const RawBytes m_data = {};
+        const Metadata m_metadata = {};
     };
 }
 #endif
