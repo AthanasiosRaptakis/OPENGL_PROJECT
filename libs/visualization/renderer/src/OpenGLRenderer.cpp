@@ -159,11 +159,10 @@ namespace visualization::renderer
 
         if (PixelFormat::YUYV == camTex.format)
         {
-            std::cout << "YUYV" << std::endl;
             w = camTex.w / 2;
             h = camTex.h;
-            internalFormat = GL_RG8;
-            format = GL_RG;
+            internalFormat = GL_RGBA;
+            format = GL_RGBA;
         }
         else if (PixelFormat::RGBA == camTex.format)
         {
@@ -176,7 +175,7 @@ namespace visualization::renderer
         }
 
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        
+
         if (!m_textureInitialized)
         {
             glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, w, h, 0, format, GL_UNSIGNED_BYTE, camTex.data.data());
@@ -202,6 +201,8 @@ namespace visualization::renderer
             m_CameraTex.timestamp = frame->getMetadata().timestamp;
             m_CameraTex.id = frame->getMetadata().id;
             m_CameraTex.format = frame->getMetadata().format;
+            m_CameraTex.w = frame->getMetadata().w;
+            m_CameraTex.h = frame->getMetadata().h;
 
             std::cout << "onFrameAvailable: Id: " << m_CameraTex.id << std::endl;
         }
