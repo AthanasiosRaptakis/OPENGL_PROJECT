@@ -30,6 +30,7 @@ namespace config
         }
         catch (const std::exception &e)
         {
+            return config;
             std::cout << " Parcing Config Failed, error = " << e.what() << std::endl;
         }
 
@@ -88,7 +89,7 @@ namespace config
 
         if (cameraConfig.contains("width"))
         {
-            config.cameraConfig.width = cameraConfig["width"].get<uint8_t>();
+            config.cameraConfig.width = cameraConfig["width"].get<uint32_t>();
         }
         else
         {
@@ -97,7 +98,7 @@ namespace config
 
         if (cameraConfig.contains("height"))
         {
-            config.cameraConfig.height = cameraConfig["height"].get<uint8_t>();
+            config.cameraConfig.height = cameraConfig["height"].get<uint32_t>();
         }
         else
         {
@@ -107,31 +108,32 @@ namespace config
         json viewPortConfig;
         if (data.contains("viewport"))
         {
-            viewPortConfig = data["camera"];
+            viewPortConfig = data["viewport"];
+
+            if (viewPortConfig.contains("width"))
+            {
+                config.windowParams.width = viewPortConfig["width"].get<uint32_t>();
+                std::cout << "config.windowParams.width = " << config.windowParams.width << std::endl;
+            }
+            else
+            {
+                std::cout << "ViewPort has no width " << std::endl;
+            }
+
+            if (viewPortConfig.contains("height"))
+            {
+                config.windowParams.height = viewPortConfig["height"].get<uint32_t>();
+                std::cout << "config.windowParams.height = " << config.windowParams.height << std::endl;
+            }
+            else
+            {
+                std::cout << "ViewPort has no height " << std::endl;
+            }
         }
         else
         {
             std::cout << " No ViewPort Config found!" << std::endl;
         }
-
-        if (viewPortConfig.contains("width"))
-        {
-            config.windowParams.width = viewPortConfig["width"].get<uint8_t>();
-        }
-        else
-        {
-            std::cout << "ViewPort has no width " << std::endl;
-        }
-
-        if (viewPortConfig.contains("height"))
-        {
-            config.windowParams.height = viewPortConfig["height"].get<uint8_t>();
-        }
-        else
-        {
-            std::cout << "ViewPort has no height " << std::endl;
-        }
-
         return config;
     }
 }

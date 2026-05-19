@@ -101,7 +101,7 @@ namespace visualization::renderer
 
     void OpenGLRenderer::setViewPort()
     {
-        glViewport(m_viewport.x0, m_viewport.y0, m_viewport.height, m_viewport.width);
+        glViewport(m_viewport.x0, m_viewport.y0, m_viewport.width, m_viewport.height);
     }
 
     OpenGLRenderer::~OpenGLRenderer()
@@ -154,27 +154,38 @@ namespace visualization::renderer
 
         GLsizei w;
         GLsizei h;
+        GLenum internalFormat;
+        GLenum format;
 
         if (PixelFormat::YUYV == camTex.format)
         {
+            std::cout << "YUYV" << std::endl;
             w = camTex.w / 2;
             h = camTex.h;
+            internalFormat = GL_RG8;
+            format = GL_RG;
         }
         else if (PixelFormat::RGBA == camTex.format)
         {
+            std::cout << "RGBA" << std::endl;
+
             w = camTex.w;
             h = camTex.h;
+            internalFormat = GL_RGBA;
+            format = GL_RGBA;
         }
 
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        
         if (!m_textureInitialized)
         {
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
+            glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, w, h, 0, format, GL_UNSIGNED_BYTE, camTex.data.data());
             m_textureInitialized = true;
             std::cout << "Texture2D Initialized" << std::endl;
         }
         else
         {
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, format, GL_UNSIGNED_BYTE, camTex.data.data());
         }
 
         m_quadMesh.draw();

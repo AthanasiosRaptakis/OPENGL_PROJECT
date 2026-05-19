@@ -13,8 +13,8 @@ namespace perception::video::api
     using BufferId = uint64_t;
     using FileDescriptor = int;
 
-    using width = uint8_t;
-    using height = uint8_t;
+    using FrameWidth = uint32_t;
+    using FrameHeight = uint32_t;
 
     using RawBytes = std::vector<uint8_t>;
 
@@ -22,8 +22,8 @@ namespace perception::video::api
     {
         TimeStamp timestamp = 0;
         BufferId id = 0;
-        width w = 0;
-        height h = 0;
+        FrameWidth w = 0;
+        FrameHeight h = 0;
         config::PixelFormat format = config::PixelFormat::UNDEFINED;
     };
 

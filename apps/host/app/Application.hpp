@@ -29,16 +29,22 @@ public:
         const config::CameraConfig cameraConfig = appConfig.cameraConfig;
         const config::WindowParams windowParams = appConfig.windowParams;
 
-        m_viewPort = {0, 0, windowParams.width, windowParams.height};
+        std::cout << "win.w = " << windowParams.width << std::endl;
+        std::cout << "win.h = " << windowParams.height << std::endl;
+        std::cout << "cam.w = " << cameraConfig.width << std::endl;
+        std::cout << "cam.h = " << cameraConfig.height << std::endl;
+
+
+        m_viewPort = {0, 0, 1280, 720};
 
         m_context = std::make_shared<visualization::context::RenderingContext>(m_display);
-        
-        window::WindowSize size = {0, 0, size.width, size.height};
+
+        window::WindowSize size = {0, 0, 1280, 720};
         m_window = std::make_shared<window::X11Window>(m_display, m_context->getVisualId(), size);
 
         m_context->setWindow(m_window->getHandle());
 
-        m_renderer = std::make_shared<visualization::renderer::OpenGLRenderer>(m_context,m_viewPort);
+        m_renderer = std::make_shared<visualization::renderer::OpenGLRenderer>(m_context, m_viewPort);
 
         m_cameraController = std::make_shared<perception::video::CameraController>(cameraConfig);
 

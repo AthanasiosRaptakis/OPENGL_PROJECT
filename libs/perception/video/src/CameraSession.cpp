@@ -101,7 +101,7 @@ namespace perception::video
             void *kernelAddress = mmap(NULL, size, PROT_READ, MAP_SHARED, fd, 0);
             if (kernelAddress == MAP_FAILED)
             {
-                std::cout << " Failed to get RGB image from camera!" << std::endl;
+                std::cout << " Failed to get image from camera!" << std::endl;
                 return;
             }
 

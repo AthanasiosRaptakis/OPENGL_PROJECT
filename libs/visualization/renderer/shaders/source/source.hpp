@@ -56,35 +56,45 @@ namespace visualization::renderer::shaders::source
         }
     )glsl";
 
-    // Fragment Shader source code YUYV
     constexpr const char *fsSourceYUYV = R"glsl(
         #version 320 es
         precision mediump float;
         
         in vec2 vTexCoord; 
-        
         out vec4 FragColor;
+        
         uniform sampler2D u_CameraTexture;
+        
         void main() {
-    vec2 uv = vec2(vTexCoord.x, vTexCoord.y);
-    vec4 texel = texture(u_CameraTexture, uv);
-    
-    float y, u, v;
-    
-    if (mod(gl_FragCoord.x, 2.0) < 1.0) {
-        y = texel.r; 
-    } else {
-        y = texel.b; 
-    }
-    
-    v = texel.g - 0.5;
-    u = texel.a - 0.5; 
-    float r = y + 1.403 * v;
-    float g = y - 0.344 * u - 0.714 * v;
-    float b = y + 1.773 * u;
-    
-    FragColor = vec4(b, g, r, 1.0);
-}
+            // 1. Διαβάζουμε το Macropixel από το GL_RG texture
+            vec4 texel = texture(u_CameraTexture, vTexCoord);
+            
+            float y = texel.r; // Το κανάλι Red κρατάει τη φωτεινότητα Y
+            float u, v;
+            
+            // 2. Υπολογίζουμε τη στήλη με βάση το πλάτος (1280 / 2 = 640)
+            float pixelX = vTexCoord.x * 640.0; 
+            
+            if (mod(floor(pixelX), 2.0) < 1.0) {
+                // Ζυγό pixel: Το κανάλι Green περιέχει το U
+                u = texel.g - 0.5;
+                // Παίρνουμε το V από το διπλανό pixel δεξιά (offset +1/640)
+                v = texture(u_CameraTexture, vec2(vTexCoord.x + (1.0 / 640.0), vTexCoord.y)).g - 0.5;
+            } else {
+                // Μονό pixel: Το κανάλι Green περιέχει το V
+                v = texel.g - 0.5;
+                // Παίρνουμε το U από το προηγούμενο pixel αριστερά (offset -1/640)
+                u = texture(u_CameraTexture, vec2(vTexCoord.x - (1.0 / 640.0), vTexCoord.y)).g - 0.5;
+            }
+            
+            // 3. Μαθηματική μετατροπή YUV σε RGB (BT.601 standard)
+            float r = y + 1.402 * v;
+            float g = y - 0.344 * u - 0.714 * v;
+            float b = y + 1.772 * u;
+            
+            // Έξοδος στην οθόνη
+            FragColor = vec4(r, g, b, 1.0);
+        }
     )glsl";
 
 }

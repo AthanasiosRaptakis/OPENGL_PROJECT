@@ -22,16 +22,16 @@ namespace config
 
     struct WindowParams
     {
-        uint8_t width = 0;
-        uint8_t height = 0;
+        uint32_t width = 0;
+        uint32_t height = 0;
     };
 
     struct CameraConfig
     {
         SensorType sensorId = SensorType::UNDEFINED;
         PixelFormat pixelFormat = PixelFormat::UNDEFINED;
-        uint8_t width = 0;
-        uint8_t height = 0;
+        uint32_t width = 0;
+        uint32_t height = 0;
     };
 
     struct ConfigData

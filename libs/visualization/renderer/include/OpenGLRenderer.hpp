@@ -27,8 +27,8 @@ namespace visualization::renderer
         TimeStamp timestamp = 0;
         BufferId id = 0;
         PixelFormat format = PixelFormat::UNDEFINED;
-        width w = 0;
-        height h = 0;
+        FrameWidth w = 0;
+        FrameHeight h = 0;
     };
 
     class OpenGLRenderer : public ICameraListener
