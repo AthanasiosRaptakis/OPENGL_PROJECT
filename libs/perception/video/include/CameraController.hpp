@@ -6,7 +6,6 @@
 #include <CameraManager.hpp>
 #include <CameraSession.hpp>
 #include <ICameraListener.hpp>
-#include <Camera.hpp>
 #include <Config.hpp>
 
 namespace perception::video
