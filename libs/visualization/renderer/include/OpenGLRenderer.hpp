@@ -34,7 +34,7 @@ namespace visualization::renderer
     class OpenGLRenderer : public ICameraListener
     {
     public:
-        OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx, ViewPort const &viewport);
+        OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx, ConfigData const &config);
 
         bool initializeShaders();
 
@@ -53,7 +53,7 @@ namespace visualization::renderer
         void setViewPort();
 
         std::shared_ptr<visualization::context::RenderingContext> m_ctx = nullptr;
-        ViewPort const m_viewport;
+        ConfigData const m_config;
         std::shared_ptr<shaders::ShaderProgram> m_shaderProgram = nullptr;
         ImageTexture m_CameraTex;
         std::mutex m_frameMutex;
@@ -62,7 +62,8 @@ namespace visualization::renderer
         meshes::QuadMesh m_quadMesh;
         std::thread m_renderThread;
         std::atomic<bool> m_running = false;
-        std::atomic<bool> m_textureInitialized = false;
+        GLsizei m_backgroundWidth = 0;
+        GLsizei m_backgroundHeight = 0;
     };
 }
 

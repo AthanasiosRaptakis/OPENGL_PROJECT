@@ -12,9 +12,23 @@ using namespace visualization::context;
 
 namespace visualization::renderer
 {
-    OpenGLRenderer::OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx, ViewPort const &viewport) : m_ctx(ctx),
-                                                                                                                                     m_viewport(viewport)
+    OpenGLRenderer::OpenGLRenderer(std::shared_ptr<visualization::context::RenderingContext> const &ctx, ConfigData const &config) : m_ctx(ctx),
+                                                                                                                                     m_config(config)
     {
+        auto format = m_config.cameraConfig.pixelFormat;
+        auto cameraConfig = m_config.cameraConfig;
+
+        if (PixelFormat::YUYV == format)
+        {
+            m_backgroundWidth = cameraConfig.width / 2;
+            m_backgroundHeight = cameraConfig.height;
+        }
+        else if (PixelFormat::RGBA == format)
+        {
+            m_backgroundWidth = cameraConfig.width;
+            m_backgroundHeight = cameraConfig.height;
+        }
+
         m_ctx->generateSurface();
         m_ctx->makeCurrent();
         m_ctx->enableVsync();
@@ -53,7 +67,23 @@ namespace visualization::renderer
             return false;
         }
 
-        shaders::Shader fs(shaders::source::fsSourceYUYV, GL_FRAGMENT_SHADER);
+        auto format = m_config.cameraConfig.pixelFormat;
+        const char *fsSource = nullptr;
+        if (PixelFormat::YUYV == format)
+        {
+            fsSource = shaders::source::fsSourceYUYV;
+        }
+        else if (PixelFormat::RGBA == format)
+        {
+            fsSource = shaders::source::fsSource;
+        }
+        else
+        {
+            std::cout << "Unknown pixel Format!" << std::endl;
+            return false;
+        }
+
+        shaders::Shader fs(fsSource, GL_FRAGMENT_SHADER);
 
         if (!fs.compile())
         {
@@ -96,12 +126,14 @@ namespace visualization::renderer
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_backgroundWidth, m_backgroundHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     void OpenGLRenderer::setViewPort()
     {
-        glViewport(m_viewport.x0, m_viewport.y0, m_viewport.width, m_viewport.height);
+        glViewport(0, 0, m_config.windowParams.width, m_config.windowParams.height);
     }
 
     OpenGLRenderer::~OpenGLRenderer()
@@ -152,40 +184,7 @@ namespace visualization::renderer
 
         glBindTexture(GL_TEXTURE_2D, m_textureId);
 
-        GLsizei w;
-        GLsizei h;
-        GLenum internalFormat;
-        GLenum format;
-
-        if (PixelFormat::YUYV == camTex.format)
-        {
-            w = camTex.w / 2;
-            h = camTex.h;
-            internalFormat = GL_RGBA;
-            format = GL_RGBA;
-        }
-        else if (PixelFormat::RGBA == camTex.format)
-        {
-            std::cout << "RGBA" << std::endl;
-
-            w = camTex.w;
-            h = camTex.h;
-            internalFormat = GL_RGBA;
-            format = GL_RGBA;
-        }
-
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-        if (!m_textureInitialized)
-        {
-            glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, w, h, 0, format, GL_UNSIGNED_BYTE, camTex.data.data());
-            m_textureInitialized = true;
-            std::cout << "Texture2D Initialized" << std::endl;
-        }
-        else
-        {
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, format, GL_UNSIGNED_BYTE, camTex.data.data());
-        }
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_backgroundWidth, m_backgroundHeight, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
 
         m_quadMesh.draw();
 
