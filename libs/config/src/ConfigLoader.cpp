@@ -89,7 +89,7 @@ namespace config
 
         if (cameraConfig.contains("width"))
         {
-            config.cameraConfig.width = cameraConfig["width"].get<uint32_t>();
+            config.cameraConfig.width = cameraConfig["width"].get<int>();
         }
         else
         {
@@ -98,7 +98,7 @@ namespace config
 
         if (cameraConfig.contains("height"))
         {
-            config.cameraConfig.height = cameraConfig["height"].get<uint32_t>();
+            config.cameraConfig.height = cameraConfig["height"].get<int>();
         }
         else
         {
@@ -112,7 +112,7 @@ namespace config
 
             if (viewPortConfig.contains("width"))
             {
-                config.windowParams.width = viewPortConfig["width"].get<uint32_t>();
+                config.windowParams.width = viewPortConfig["width"].get<int>();
                 std::cout << "config.windowParams.width = " << config.windowParams.width << std::endl;
             }
             else
@@ -122,7 +122,7 @@ namespace config
 
             if (viewPortConfig.contains("height"))
             {
-                config.windowParams.height = viewPortConfig["height"].get<uint32_t>();
+                config.windowParams.height = viewPortConfig["height"].get<int>();
                 std::cout << "config.windowParams.height = " << config.windowParams.height << std::endl;
             }
             else
