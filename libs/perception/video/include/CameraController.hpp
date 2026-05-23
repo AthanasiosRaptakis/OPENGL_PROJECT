@@ -1,24 +1,23 @@
 #ifndef CAMERACONTROLLER_HPP
 #define CAMERACONTROLLER_HPP
 
-#include <memory>
-
 #include <CameraManager.hpp>
 #include <CameraSession.hpp>
-#include <ICameraListener.hpp>
-#include <Config.hpp>
+
+#include <memory>
 
 namespace perception::video
 {
     class CameraController
     {
     public:
-        CameraController(config::CameraConfig const & config);
-        void registerCameraListener(std::shared_ptr<api::ICameraListener>const&);
+        CameraController(config::CameraConfig const &config);
+
+        void setCameraCallback(std::function<void(std::shared_ptr<api::CameraFrame> const &)> const &callback);
 
         void start();
         void stop();
-        
+
     private:
         std::unique_ptr<CameraManager> m_manager = nullptr;
         std::unique_ptr<CameraSession> m_cameraSession = nullptr;

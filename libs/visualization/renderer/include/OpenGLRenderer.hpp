@@ -1,12 +1,6 @@
 #ifndef OPENGLRENDERER_HPP
 #define OPENGLRENDERER_HPP
 
-#include <memory>
-#include <mutex>
-#include <thread>
-#include <condition_variable>
-#include <atomic>
-
 #include <ICameraListener.hpp>
 
 #include <Config.hpp>
@@ -15,6 +9,12 @@
 #include <CameraFrame.hpp>
 #include <meshes/QuadMesh.hpp>
 #include <ViewPort.hpp>
+
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <condition_variable>
+#include <atomic>
 
 using namespace config;
 using namespace perception::video::api;
@@ -41,7 +41,7 @@ namespace visualization::renderer
         void startRendering();
         void stopRendering();
 
-        void onFrameAvailable(std::shared_ptr<CameraFrame> frame) override;
+        void onFrameAvailable(std::shared_ptr<CameraFrame> const &frame) override;
 
         ~OpenGLRenderer() override;
 

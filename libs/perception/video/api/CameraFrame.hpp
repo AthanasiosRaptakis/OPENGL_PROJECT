@@ -30,19 +30,47 @@ namespace perception::video::api
     class CameraFrame
     {
     public:
+        CameraFrame() = default;
+        
         CameraFrame(RawBytes &&data, Metadata const &info) : m_data(std::move(data)),
                                                              m_metadata(info)
         {
         }
 
-        Metadata const &getMetadata()
+        CameraFrame(CameraFrame &&frame) : m_data(std::move(frame.m_data)),
+                                           m_metadata(std::move(frame.m_metadata))
+        {
+        }
+
+        CameraFrame &operator=(CameraFrame &&other) noexcept
+        {
+            if (this != &other)
+            {
+                m_data = std::move(other.m_data);
+                m_metadata = std::move(other.m_metadata);
+            }
+
+            return *this;
+        }
+
+        RawBytes const &getData() const &
+        {
+            return m_data;
+        }
+
+        RawBytes getData() &&
+        {
+            return std::move(m_data);
+        }
+
+        Metadata const &getMetadata() const &
         {
             return m_metadata;
         }
 
-        RawBytes const &getData()
+        Metadata getMetadata() &&
         {
-            return m_data;
+            return std::move(m_metadata);
         }
 
         ~CameraFrame()
@@ -50,8 +78,8 @@ namespace perception::video::api
         }
 
     private:
-        const RawBytes m_data = {};
-        const Metadata m_metadata = {};
+        RawBytes m_data = {};
+        Metadata m_metadata = {};
     };
 }
 #endif

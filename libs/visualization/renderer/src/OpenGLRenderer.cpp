@@ -191,7 +191,7 @@ namespace visualization::renderer
         m_ctx->swapBuffers();
     }
 
-    void OpenGLRenderer::onFrameAvailable(std::shared_ptr<CameraFrame> frame)
+    void OpenGLRenderer::onFrameAvailable(std::shared_ptr<CameraFrame> const &frame)
     {
         std::lock_guard<std::mutex> lock(m_frameMutex);
         if (nullptr != frame)

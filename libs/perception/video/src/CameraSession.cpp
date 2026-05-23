@@ -13,17 +13,9 @@ namespace perception::video
         initializeCameraRequests();
     }
 
-    void CameraSession::registerListener(std::shared_ptr<api::ICameraListener> const &listener)
+    void CameraSession::setFrameAvailableCallback(std::function<void(std::shared_ptr<api::CameraFrame> const &)> const &callback)
     {
-        m_listeners.push_back(listener);
-    }
-
-    void CameraSession::updateListeners(std::shared_ptr<api::CameraFrame> frame)
-    {
-        for (auto &listener : m_listeners)
-        {
-            listener->onFrameAvailable(frame);
-        }
+        m_frameAvailableCallback = callback;
     }
 
     void CameraSession::setUpVideoStream()
@@ -113,11 +105,18 @@ namespace perception::video
             munmap(kernelAddress, size);
 
             auto params = m_camera->getParams();
-            api::Metadata metadata={timestamp, id, params.width, params.height, params.pixelFormat};
+            api::Metadata metadata = {timestamp, id, params.width, params.height, params.pixelFormat};
 
             auto cameraframe = std::make_shared<api::CameraFrame>(std::move(rgbBytes), metadata);
 
-            updateListeners(cameraframe);
+            if (m_frameAvailableCallback)
+            {
+                m_frameAvailableCallback(cameraframe);
+            }
+            else
+            {
+                std::cout << " No frameAvailableCallback set! " << std::endl;
+            }
 
             // reuse request
             request->reuse(libcamera::Request::ReuseBuffers);

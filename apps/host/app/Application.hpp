@@ -1,7 +1,7 @@
 #ifndef HEADER_HPP
 #define HEADER_HPP
 
-#include <CameraController.hpp>
+#include <CameraProvider.hpp>
 #include <ConfigLoader.hpp>
 #include <RenderingContext.hpp>
 #include <OpenGLRenderer.hpp>
@@ -46,9 +46,9 @@ public:
 
         m_renderer = std::make_shared<visualization::renderer::OpenGLRenderer>(m_context, appConfig);
 
-        m_cameraController = std::make_shared<perception::video::CameraController>(cameraConfig);
+        m_cameraProvider = std::make_shared<perception::video::CameraProvider>(cameraConfig);
 
-        m_cameraController->registerCameraListener(m_renderer);
+        m_cameraProvider->registerCameraListener(m_renderer);
     }
 
     void startRendering()
@@ -63,12 +63,12 @@ public:
 
     void startVideoCapture()
     {
-        m_cameraController->start();
+        m_cameraProvider->start();
     }
 
     void stopVideoCapture()
     {
-        m_cameraController->stop();
+        m_cameraProvider->stop();
     }
 
     void displayWindow(std::string const &title)
@@ -90,7 +90,7 @@ private:
     std::shared_ptr<config::ConfigLoader> m_ConfigLoader = nullptr;
     std::shared_ptr<window::X11Window> m_window = nullptr;
     std::shared_ptr<visualization::renderer::OpenGLRenderer> m_renderer = nullptr;
-    std::shared_ptr<perception::video::CameraController> m_cameraController = nullptr;
+    std::shared_ptr<perception::video::CameraProvider> m_cameraProvider = nullptr;
     visualization::ViewPort m_viewPort = {};
 };
 

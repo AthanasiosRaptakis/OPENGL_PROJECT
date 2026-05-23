@@ -14,10 +14,12 @@ add_library(
     video/src/CameraManager.cpp
     video/src/CameraSession.cpp
     video/src/CameraController.cpp
+    video/src/CameraProvider.cpp
     video/include/Camera.hpp
     video/include/CameraManager.hpp
     video/include/CameraSession.hpp
-    video/include/CameraController.hpp
+    video/src/CameraProvider.cpp
+    video/include/CameraProvider.hpp
 )
 
 target_include_directories(
