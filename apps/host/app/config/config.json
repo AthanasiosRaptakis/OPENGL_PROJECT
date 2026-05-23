@@ -1,7 +1,7 @@
 {
   "camera": {
     "SensorId":"Logitech HD 720p",
-    "format": "YUYV",
+    "format": "RGBA",
     "width": 1280,
     "height": 720
   },

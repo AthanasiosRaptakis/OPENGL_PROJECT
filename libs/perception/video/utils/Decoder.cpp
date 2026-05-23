@@ -13,7 +13,7 @@ namespace perception::video::utils
         tjDestroy(m_handle);
     }
 
-    std::optional<std::vector<uint8_t>> decompress(const std::vector<uint8_t> &jpegData, int width, int height)
+    std::optional<std::vector<uint8_t>> Decoder::decompressJPEG(const std::vector<uint8_t> &jpegData, int width, int height)
     {
         if (!tjInstance)
         {

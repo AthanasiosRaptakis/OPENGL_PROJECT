@@ -78,7 +78,7 @@ namespace perception::video
             m_cv.wait(lock, [this]
                       { return (m_newFrameAvailable || !m_running); });
 
-            utils::decodeJPEG(m_frame);
+            m_decoder.decompressJPEG(m_frame);
 
             updateListeners(m_frame);
 

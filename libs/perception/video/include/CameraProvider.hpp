@@ -4,6 +4,7 @@
 #include <ICameraListener.hpp>
 #include <CameraController.hpp>
 #include <Config.hpp>
+#include <Decoder.hpp>
 
 #include <memory>
 #include <mutex>
@@ -41,6 +42,7 @@ namespace perception::video
         std::thread m_decoderThread;
         std::condition_variable m_cv;
         std::vector<std::shared_ptr<api::ICameraListener>> m_listeners;
+        utils::Decoder m_decoder;
     };
 
 }

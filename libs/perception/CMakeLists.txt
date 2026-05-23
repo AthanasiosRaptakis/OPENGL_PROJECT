@@ -20,12 +20,17 @@ add_library(
     video/include/CameraSession.hpp
     video/src/CameraProvider.cpp
     video/include/CameraProvider.hpp
+    video/utils/Decoder.hpp
+    video/utils/Decoder.cpp
 )
 
 target_include_directories(
     perception
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/video/api
-           ${CMAKE_CURRENT_SOURCE_DIR}/video/include ${LIBCAMERA_INCLUDE_DIRS}
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+           ${CMAKE_CURRENT_SOURCE_DIR}/video/api
+           ${CMAKE_CURRENT_SOURCE_DIR}/video/include
+           ${CMAKE_CURRENT_SOURCE_DIR}/video/utils
+           ${LIBCAMERA_INCLUDE_DIRS}
            ${LIBCAMERA_INCLUDE_DIRS}/libcamera
 )
 
