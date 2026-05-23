@@ -13,39 +13,35 @@ namespace perception::video::utils
         tjDestroy(m_handle);
     }
 
-    std::optional<std::vector<uint8_t>> Decoder::decompressJPEG(const std::vector<uint8_t> &jpegData, int width, int height)
+    bool Decoder::decompressJPEG(std::vector<uint8_t> const &jpegData, std::vector<uint8_t> &rgbaBuffer, unsigned long bytesUsed, int width, int height)
     {
-        if (!tjInstance)
+        if (!m_handle)
         {
             std::cout << "Error: Failed to initialize TurboJPEG decompressor\n";
-            return std::nullopt;
+            return true;
         }
 
         int subsamp = 0;
         int colorSpace = 0;
 
         int headerResult = tjDecompressHeader3(
-            m_handle, jpegData.data(), jpegData.size(), &width, &height, &subsamp, &colorSpace);
+            m_handle, jpegData.data(), bytesUsed, &width, &height, &subsamp, &colorSpace);
 
         if (headerResult != 0)
         {
-            std::cout << "Error reading JPEG header: " << tjGetErrorStr2(tjInstance) << "\n";
-            tjDestroy(m_handle);
-            return std::nullopt;
+            std::cout << "Error reading JPEG header: " << tjGetErrorStr2(m_handle) << "\n";
+            return true;
         }
 
-        std::vector<uint8_t> rgbaBuffer(width * height * 4);
-
-        int decompressResult = tjDecompress2(m_handle, jpegData.data(), jpegData.size(), rgbaBuffer.data(),
+        int decompressResult = tjDecompress2(m_handle, jpegData.data(), bytesUsed, rgbaBuffer.data(),
                                              width, 0, height, TJPF_RGBA, TJFLAG_FASTDCT);
 
         if (decompressResult != 0)
         {
             std::cout << "Error decompressing JPEG: " << tjGetErrorStr2(m_handle) << "\n";
-            tjDestroy(m_handle);
-            return std::nullopt;
+            return true;
         }
 
-        return rgbaBuffer;
+        return true;
     }
 }

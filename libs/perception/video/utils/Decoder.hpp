@@ -17,11 +17,11 @@ namespace perception::video::utils
         Decoder();
         ~Decoder();
 
-        std::optional<std::vector<uint8_t>> decompressJPEG(const std::vector<uint8_t> &jpegData, int width, int height);
+        bool decompressJPEG(std::vector<uint8_t> const &jpegData, std::vector<uint8_t> &rgbaBuffer, unsigned long bytesUsed, int width, int height);
 
     private:
         tjhandle m_handle;
-    }
+    };
 
 }
 

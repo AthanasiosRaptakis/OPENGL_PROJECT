@@ -105,7 +105,9 @@ namespace perception::video
             munmap(kernelAddress, size);
 
             auto params = m_camera->getParams();
-            api::Metadata metadata = {timestamp, id, params.width, params.height, params.pixelFormat};
+
+            api::BytesUsed bytesUsed = buffer->metadata().planes()[0].bytesused; // the true number of bytes used.
+            api::Metadata metadata = {timestamp, id, bytesUsed, params.width, params.height, params.pixelFormat};
 
             auto cameraframe = std::make_shared<api::CameraFrame>(std::move(rgbBytes), metadata);
 

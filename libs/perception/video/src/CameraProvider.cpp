@@ -1,5 +1,7 @@
 #include "CameraProvider.hpp"
 
+#include <iostream>
+
 namespace perception::video
 {
 
@@ -78,11 +80,20 @@ namespace perception::video
             m_cv.wait(lock, [this]
                       { return (m_newFrameAvailable || !m_running); });
 
-            m_decoder.decompressJPEG(m_frame);
+            api::Metadata metadata = m_frame->getMetadata();
+            size_t size = metadata.w * metadata.h * 4;
 
-            updateListeners(m_frame);
+            std::cout<<"Decompressing metadata.w: " << metadata.w<< "metadata.h:"<<metadata.h<<std::endl;
+            std::vector<uint8_t> rgbaData(size);
 
-            m_newFrameAvailable = false;
+            if (m_decoder.decompressJPEG(m_frame->getData(), rgbaData, metadata.size, metadata.w, metadata.h))
+            {
+                auto frame = std::make_shared<api::CameraFrame>(std::move(rgbaData), metadata);
+
+                updateListeners(frame);
+                m_newFrameAvailable = false;
+                std::cout << "" << std::endl;
+            }
         }
     }
 

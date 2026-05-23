@@ -12,7 +12,7 @@ namespace perception::video::api
     using TimeStamp = uint64_t;
     using BufferId = uint64_t;
     using FileDescriptor = int;
-
+    using BytesUsed = unsigned long;
     using FrameWidth = uint32_t;
     using FrameHeight = uint32_t;
 
@@ -22,6 +22,7 @@ namespace perception::video::api
     {
         TimeStamp timestamp = 0;
         BufferId id = 0;
+        BytesUsed size = 0;
         FrameWidth w = 0;
         FrameHeight h = 0;
         config::PixelFormat format = config::PixelFormat::UNDEFINED;
@@ -31,7 +32,7 @@ namespace perception::video::api
     {
     public:
         CameraFrame() = default;
-        
+
         CameraFrame(RawBytes &&data, Metadata const &info) : m_data(std::move(data)),
                                                              m_metadata(info)
         {
