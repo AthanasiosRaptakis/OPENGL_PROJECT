@@ -12,7 +12,7 @@
 #include <thread>
 #include <atomic>
 
-namespace perception::video
+namespace sensors::video
 {
 
     class CameraProvider

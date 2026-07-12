@@ -12,5 +12,5 @@ target_include_directories(
 )
 target_link_libraries(
     demo_app
-    PRIVATE visualization perception config X11::X11 OpenGL::EGL OpenGL::GL
+    PRIVATE visualization sensors config X11::X11 OpenGL::EGL OpenGL::GL
 )

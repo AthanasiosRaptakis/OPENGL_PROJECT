@@ -8,7 +8,7 @@
 #include <iostream>
 #include <optional>
 
-namespace perception::video::utils
+namespace sensors::video::utils
 {
 
     class Decoder

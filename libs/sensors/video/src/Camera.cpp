@@ -1,7 +1,7 @@
 #include "Camera.hpp"
 #include <libcamera/libcamera/formats.h>
 
-namespace perception::video
+namespace sensors::video
 {
 
     Camera::Camera(std::shared_ptr<libcamera::Camera> const &cam, config::CameraConfig const &params) : m_nativeCamera(cam),

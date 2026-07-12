@@ -7,7 +7,7 @@
 #include <iostream>
 #include <cstdint>
 
-namespace perception::video::api
+namespace sensors::video::api
 {
     using TimeStamp = uint64_t;
     using BufferId = uint64_t;

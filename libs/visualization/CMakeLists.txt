@@ -29,7 +29,7 @@ pkg_check_modules(GLESv3 REQUIRED glesv2)
 
 target_link_libraries(
     visualization
-    PRIVATE perception config ${X11_LIBRARIES} ${EGL_LIB} ${GLES_LIB}
+    PRIVATE sensors config ${X11_LIBRARIES} ${EGL_LIB} ${GLES_LIB}
             ${GLESv3_LIBRARIES}
 )
 

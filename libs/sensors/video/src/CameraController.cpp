@@ -1,6 +1,6 @@
 #include "CameraController.hpp"
 
-namespace perception::video
+namespace sensors::video
 {
     CameraController::CameraController(config::CameraConfig const &config)
     {

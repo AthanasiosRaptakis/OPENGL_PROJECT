@@ -17,7 +17,7 @@
 #include <atomic>
 
 using namespace config;
-using namespace perception::video::api;
+using namespace sensors::video::api;
 
 namespace visualization::renderer
 {

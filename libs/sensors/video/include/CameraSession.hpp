@@ -9,7 +9,7 @@
 #include <vector>
 #include <functional>
 
-namespace perception::video
+namespace sensors::video
 {
 
     class CameraSession

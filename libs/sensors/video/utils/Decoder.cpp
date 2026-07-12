@@ -1,6 +1,6 @@
 #include "Decoder.hpp"
 
-namespace perception::video::utils
+namespace sensors::video::utils
 {
 
     Decoder::Decoder()

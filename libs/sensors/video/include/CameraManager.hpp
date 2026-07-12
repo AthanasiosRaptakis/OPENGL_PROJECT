@@ -5,7 +5,7 @@
 
 #include <memory>
 #include <libcamera/libcamera/camera_manager.h>
-namespace perception::video
+namespace sensors::video
 {
     class CameraManager
     {

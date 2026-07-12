@@ -7,7 +7,7 @@
 #include <libcamera/libcamera/stream.h>
 #include <functional>
 
-namespace perception::video
+namespace sensors::video
 {
     class Camera
     {

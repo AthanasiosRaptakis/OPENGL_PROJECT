@@ -2,7 +2,7 @@
 
 #include <iostream>
 
-namespace perception::video
+namespace sensors::video
 {
 
     CameraProvider::CameraProvider(config::CameraConfig const &config) : m_config(config)

@@ -3,7 +3,7 @@
 #include <sys/mman.h>
 #include <cstring>
 
-namespace perception::video
+namespace sensors::video
 {
 
     CameraSession::CameraSession(std::shared_ptr<video::Camera> const &cam) : m_camera(cam)

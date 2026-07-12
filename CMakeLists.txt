@@ -17,7 +17,7 @@ find_package(OpenGL REQUIRED COMPONENTS EGL)
 add_subdirectory(ext)
 
 add_subdirectory(libs/visualization)
-add_subdirectory(libs/perception)
+add_subdirectory(libs/sensors)
 add_subdirectory(libs/config)
 # Applications
 add_subdirectory(apps/host)

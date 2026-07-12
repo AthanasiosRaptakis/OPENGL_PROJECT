@@ -4,7 +4,7 @@
 #include "CameraFrame.hpp"
 #include <memory>
 
-namespace perception::video::api
+namespace sensors::video::api
 {
 
     class ICameraListener

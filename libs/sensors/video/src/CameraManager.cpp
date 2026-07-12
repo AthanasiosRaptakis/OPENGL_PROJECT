@@ -1,6 +1,6 @@
 #include "CameraManager.hpp"
 
-namespace perception::video
+namespace sensors::video
 {
 
     CameraManager::CameraManager(config::CameraConfig const & config)

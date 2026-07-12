@@ -6,7 +6,7 @@
 
 #include <memory>
 
-namespace perception::video
+namespace sensors::video
 {
     class CameraController
     {

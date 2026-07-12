@@ -46,7 +46,7 @@ public:
 
         m_renderer = std::make_shared<visualization::renderer::OpenGLRenderer>(m_context, appConfig);
 
-        m_cameraProvider = std::make_shared<perception::video::CameraProvider>(cameraConfig);
+        m_cameraProvider = std::make_shared<sensors::video::CameraProvider>(cameraConfig);
 
         m_cameraProvider->registerCameraListener(m_renderer);
     }
@@ -90,7 +90,7 @@ private:
     std::shared_ptr<config::ConfigLoader> m_ConfigLoader = nullptr;
     std::shared_ptr<window::X11Window> m_window = nullptr;
     std::shared_ptr<visualization::renderer::OpenGLRenderer> m_renderer = nullptr;
-    std::shared_ptr<perception::video::CameraProvider> m_cameraProvider = nullptr;
+    std::shared_ptr<sensors::video::CameraProvider> m_cameraProvider = nullptr;
     visualization::ViewPort m_viewPort = {};
 };
 
