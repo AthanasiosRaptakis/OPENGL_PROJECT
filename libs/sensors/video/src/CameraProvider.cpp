@@ -74,26 +74,37 @@ namespace sensors::video
 
     void CameraProvider::decodeFrame()
     {
+        std::shared_ptr<api::CameraFrame> frame = nullptr;
         {
             std::unique_lock<std::mutex> lock(m_frameMutex);
 
             m_cv.wait(lock, [this]
                       { return (m_newFrameAvailable || !m_running); });
 
-            api::Metadata metadata = m_frame->getMetadata();
-            size_t size = metadata.w * metadata.h * 4;
+            frame = m_frame;
+            m_newFrameAvailable = false;
+        }
 
-            std::cout<<"Decompressing metadata.w: " << metadata.w<< "metadata.h:"<<metadata.h<<std::endl;
-            std::vector<uint8_t> rgbaData(size);
+        if (nullptr == frame)
+        {
+            return;
+        }
 
-            if (m_decoder.decompressJPEG(m_frame->getData(), rgbaData, metadata.size, metadata.w, metadata.h))
-            {
-                auto frame = std::make_shared<api::CameraFrame>(std::move(rgbaData), metadata);
+        api::Metadata metadata = frame->getMetadata();
+        size_t size = metadata.w * metadata.h * 4;
 
-                updateListeners(frame);
-                m_newFrameAvailable = false;
-                std::cout << "" << std::endl;
-            }
+        std::vector<uint8_t> rgbaData(size);
+
+        if (m_decoder.decompressJPEG(frame->getData(), rgbaData, metadata.size, metadata.w, metadata.h))
+        {
+            auto result = std::make_shared<api::CameraFrame>(std::move(rgbaData), metadata);
+
+            updateListeners(result);
+            std::cout << "Decompressed frame with id: " << metadata.id << std::endl;
+        }
+        else
+        {
+            std::cout << "Failed to decompress frame with id: " << metadata.id << std::endl;
         }
     }
 
