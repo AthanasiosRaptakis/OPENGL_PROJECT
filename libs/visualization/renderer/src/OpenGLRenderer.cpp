@@ -203,7 +203,7 @@ namespace visualization::renderer
             m_CameraTex.w = frame->getMetadata().w;
             m_CameraTex.h = frame->getMetadata().h;
 
-            std::cout << "onFrameAvailable: Id: " << m_CameraTex.id << std::endl;
+            std::cout << "OpenGLRenderer::onFrameAvailable: Id: " << m_CameraTex.id << std::endl;
         }
     }
 }
