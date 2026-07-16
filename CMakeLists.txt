@@ -19,5 +19,6 @@ add_subdirectory(ext)
 add_subdirectory(libs/visualization)
 add_subdirectory(libs/sensors)
 add_subdirectory(libs/config)
+add_subdirectory(libs/perception)
 # Applications
 add_subdirectory(apps/host)
