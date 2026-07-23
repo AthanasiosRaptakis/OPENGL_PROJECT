@@ -99,8 +99,8 @@ namespace sensors::video
         {
             auto result = std::make_shared<api::CameraFrame>(std::move(rgbaData), metadata);
 
-            updateListeners(result);
             std::cout << "Decompressed frame with id: " << metadata.id << std::endl;
+            updateListeners(result);
         }
         else
         {

@@ -12,6 +12,7 @@ int main()
 
     app.startRendering();
     app.startVideoCapture();
+    app.startObjectDetection();
 
     while (true)
     {}

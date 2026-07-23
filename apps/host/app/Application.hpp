@@ -2,6 +2,7 @@
 #define HEADER_HPP
 
 #include <CameraProvider.hpp>
+#include <Orchestrator.hpp>
 #include <ConfigLoader.hpp>
 #include <RenderingContext.hpp>
 #include <OpenGLRenderer.hpp>
@@ -34,7 +35,6 @@ public:
         std::cout << "cam.w = " << cameraConfig.width << std::endl;
         std::cout << "cam.h = " << cameraConfig.height << std::endl;
 
-
         m_viewPort = {0, 0, cameraConfig.width, cameraConfig.height};
 
         m_context = std::make_shared<visualization::context::RenderingContext>(m_display);
@@ -49,6 +49,20 @@ public:
         m_cameraProvider = std::make_shared<sensors::video::CameraProvider>(cameraConfig);
 
         m_cameraProvider->registerCameraListener(m_renderer);
+
+        m_AIPipeline = std::make_shared<perception::video::pipeline::Orchestrator>();
+        m_AIPipeline->init("/home/thanos/models/yolov8x_with_nms.engine");
+
+        m_cameraProvider->registerCameraListener(m_AIPipeline);
+    }
+
+    void startObjectDetection()
+    {
+        m_AIPipeline->startProcessing();
+    }
+
+    void stopObjectDetection()
+    {
     }
 
     void startRendering()
@@ -91,6 +105,7 @@ private:
     std::shared_ptr<window::X11Window> m_window = nullptr;
     std::shared_ptr<visualization::renderer::OpenGLRenderer> m_renderer = nullptr;
     std::shared_ptr<sensors::video::CameraProvider> m_cameraProvider = nullptr;
+    std::shared_ptr<perception::video::pipeline::Orchestrator> m_AIPipeline = nullptr;
     visualization::ViewPort m_viewPort = {};
 };
 
