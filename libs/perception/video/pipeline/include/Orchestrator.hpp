@@ -11,6 +11,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <pthread.h>
 
 using namespace sensors::video::api;
 using namespace perception::classifier::YOLO;

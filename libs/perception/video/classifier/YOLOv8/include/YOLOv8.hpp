@@ -39,14 +39,17 @@ namespace perception::classifier::YOLO
         bool init(std::string const &path);
 
         VisionData detectObjects(std::shared_ptr<CameraFrame> const &frame);
+        cudaEvent_t cudaFinished();
 
     private:
-        void bindBuffers();
+        void
+        bindBuffers();
 
         void preprocess(std::shared_ptr<CameraFrame> const &frame);
         void postprocess(VisionData &result);
 
         cudaStream_t m_stream = nullptr;
+        cudaEvent_t m_cudaFinished;
         std::shared_ptr<TensorRTEngine> m_engine = nullptr;
 
         cvcuda::CenterCrop m_crop;

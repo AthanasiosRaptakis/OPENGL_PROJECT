@@ -18,6 +18,9 @@ namespace perception::video::pipeline
     {
         bool result = false;
         cudaStreamCreate(&m_cudaStream);
+        // cudaSetDeviceFlags(cudaDeviceScheduleYield);
+
+        cudaSetDeviceFlags(cudaDeviceScheduleBlockingSync);
 
         m_classifier = std::make_shared<YOLOv8>(m_cudaStream);
         result = m_classifier->init(path);
@@ -29,6 +32,13 @@ namespace perception::video::pipeline
         m_running = true;
         m_classifierThread = std::thread(&Orchestrator::process, this);
         std::cout << " Start Neural Net Processing!! " << std::endl;
+
+        cpu_set_t cpuset;
+        CPU_ZERO(&cpuset);
+        CPU_SET(2, &cpuset); // Κλειδώνουμε το AI thread αποκλειστικά στον Πυρήνα 2
+
+        // 3. Εφαρμογή του affinity χρησιμοποιώντας το native handle του std::thread
+        pthread_setaffinity_np(m_classifierThread.native_handle(), sizeof(cpu_set_t), &cpuset);
     }
 
     void Orchestrator::process()
@@ -55,9 +65,15 @@ namespace perception::video::pipeline
         if (nullptr == frame)
             return;
 
-        //VisionData result = m_classifier->detectObjects(frame);
+        VisionData result = m_classifier->detectObjects(frame);
 
-        //updateListeners(result);
+        cudaEventSynchronize(m_classifier->cudaFinished());
+        // while (cudaEventQuery(m_classifier->cudaFinished()) == cudaErrorNotReady)
+        //{
+        //  std::this_thread::yield();
+        //    std::this_thread::sleep_for(std::chrono::nanoseconds(1));
+        //}
+        updateListeners(result);
     }
 
     void Orchestrator::updateListeners(VisionData const &data)

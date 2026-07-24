@@ -26,6 +26,8 @@ namespace perception::classifier::YOLO
         m_engine->init(path);
         bindBuffers();
 
+        cudaEventCreateWithFlags(&m_cudaFinished, cudaEventBlockingSync);
+
         nvcv::TensorDataStridedCuda::Buffer img_buf;
         img_buf.strides[3] = sizeof(uint8_t);           // C stride (1 byte)
         img_buf.strides[2] = 4 * img_buf.strides[3];    // W stride (4 bytes)
@@ -97,6 +99,8 @@ namespace perception::classifier::YOLO
         result.timestamp = frame->getMetadata().timestamp;
         postprocess(result);
 
+        cudaEventRecord(m_cudaFinished, m_stream);
+
         if (result.m_detectedObjects.has_value())
         {
             std::cout << "[YOLOv8 LOG] Frame ID: " << result.id
@@ -117,6 +121,10 @@ namespace perception::classifier::YOLO
         }
 
         return result;
+    }
+    cudaEvent_t YOLOv8::cudaFinished()
+    {
+        return m_cudaFinished;
     }
 
     void YOLOv8::preprocess(std::shared_ptr<CameraFrame> const &frame)
@@ -167,10 +175,10 @@ namespace perception::classifier::YOLO
             float raw_w = cpu_output->boxes[i * 4 + 2];
             float raw_h = cpu_output->boxes[i * 4 + 3];
 
-            float cx = (raw_cx * scale_back) + 280.0f; 
-            float cy = raw_cy * scale_back;            
-            float w = raw_w * scale_back;              
-            float h = raw_h * scale_back;             
+            float cx = (raw_cx * scale_back) + 280.0f;
+            float cy = raw_cy * scale_back;
+            float w = raw_w * scale_back;
+            float h = raw_h * scale_back;
 
             result.m_detectedObjects->push_back({{cx, cy, w, h}, id});
         }
