@@ -6,6 +6,7 @@
 #include <Config.hpp>
 #include <context/RenderingContext.hpp>
 #include <shaders/ShaderProgram.hpp>
+
 #include <CameraFrame.hpp>
 #include <meshes/QuadMesh.hpp>
 #include <ViewPort.hpp>
@@ -15,6 +16,7 @@
 #include <thread>
 #include <condition_variable>
 #include <atomic>
+
 
 using namespace config;
 using namespace sensors::video::api;
@@ -57,6 +59,7 @@ namespace visualization::renderer
         std::shared_ptr<shaders::ShaderProgram> m_shaderProgram = nullptr;
         ImageTexture m_CameraTex;
         std::mutex m_frameMutex;
+        std::shared_ptr<CameraFrame> m_currentFrame = nullptr;
         GLuint m_textureId;
         GLint m_cameraSamplerLocation;
         meshes::QuadMesh m_quadMesh;

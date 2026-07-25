@@ -160,16 +160,16 @@ namespace visualization::renderer
 
     void OpenGLRenderer::draw()
     {
-        ImageTexture camTex;
+        std::shared_ptr<CameraFrame> frame = nullptr;
         {
             std::lock_guard<std::mutex> lock(m_frameMutex);
-            camTex = m_CameraTex;
+            frame = m_currentFrame;
         }
 
-        if (camTex.data.empty()) //|| camTex.data.size() != 614400)
+        if (nullptr != frame ) //|| camTex.data.size() != 614400)
         {
             m_ctx->swapBuffers();
-            std::cout << "Draw - camera Texture not OK " << camTex.data.size() << std::endl;
+            std::cout << "Draw - camera Texture not OK " << std::endl;
             return;
         }
 
@@ -184,7 +184,7 @@ namespace visualization::renderer
 
         glBindTexture(GL_TEXTURE_2D, m_textureId);
 
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_backgroundWidth, m_backgroundHeight, GL_RGBA, GL_UNSIGNED_BYTE, camTex.data.data());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_backgroundWidth, m_backgroundHeight, GL_RGBA, GL_UNSIGNED_BYTE, frame->getData().data());
 
         m_quadMesh.draw();
 
@@ -196,14 +196,9 @@ namespace visualization::renderer
         std::lock_guard<std::mutex> lock(m_frameMutex);
         if (nullptr != frame)
         {
-            m_CameraTex.data = frame->getData();
-            m_CameraTex.timestamp = frame->getMetadata().timestamp;
-            m_CameraTex.id = frame->getMetadata().id;
-            m_CameraTex.format = frame->getMetadata().format;
-            m_CameraTex.w = frame->getMetadata().w;
-            m_CameraTex.h = frame->getMetadata().h;
 
-            std::cout << "OpenGLRenderer::onFrameAvailable: Id: " << m_CameraTex.id << std::endl;
+            m_currentFrame = frame;
+            std::cout << "OpenGLRenderer::onFrameAvailable: Id: " << m_currentFrame->getMetadata().id << std::endl;
         }
     }
 }
