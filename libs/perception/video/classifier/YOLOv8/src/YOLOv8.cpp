@@ -146,7 +146,7 @@ namespace perception::classifier::YOLO
     {
         cudaMemcpyAsync(cpu_output, d_output, sizeof(DetectionOutput), cudaMemcpyDeviceToHost, m_stream);
 
-        //cudaStreamSynchronize(m_stream);
+        cudaStreamSynchronize(m_stream);
 
         size_t count = cpu_output->num_detections;
 
