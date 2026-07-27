@@ -6,8 +6,12 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "utils/stb_image.h"
+
 #include <iostream>
-#include <poll.h>
+#include <vector>
+
 using namespace visualization::context;
 
 namespace visualization::renderer
@@ -31,8 +35,14 @@ namespace visualization::renderer
 
         m_ctx->generateSurface();
         m_ctx->makeCurrent();
+
+        // enable alpha blending
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
         m_ctx->enableVsync();
         initializeTexture();
+        initializebBoxTexture("/home/thanos/Projects/OpenGLProject/assets/BoundingBox_256x256.png");
         initializeShaders();
         m_quadMesh.initialize();
     }
@@ -45,6 +55,13 @@ namespace visualization::renderer
 
         m_renderThread = std::thread(&OpenGLRenderer::render, this);
         std::cout << " Start Rendering!!  " << std::endl;
+
+        cpu_set_t cpuset;
+        CPU_ZERO(&cpuset);
+        CPU_SET(6, &cpuset); // Pin AI thread to core
+
+        pthread_setaffinity_np(m_renderThread.native_handle(), sizeof(cpu_set_t), &cpuset);
+
     }
 
     void OpenGLRenderer::stopRendering()
@@ -103,16 +120,47 @@ namespace visualization::renderer
 
         // TODO check programID not NULL
 
-        // Cleanup useless items
-        glDetachShader(m_shaderProgram->getId(), vs.getId());
-        glDetachShader(m_shaderProgram->getId(), fs.getId());
-        glDeleteShader(vs.getId());
-        glDeleteShader(fs.getId());
-
-        // find Uniform (m_cameraSamplerLocation)
+        // find Uniform for camera texture
         m_cameraSamplerLocation = glGetUniformLocation(m_shaderProgram->getId(), "u_CameraTexture");
 
+        // setUp bounding bBox shader program
+        shaders::Shader vsbBox(shaders::source::vsSourcebBox, GL_VERTEX_SHADER);
+        if (!vsbBox.compile())
+        {
+            std::cout << "vertex shader not compiled correctly" << std::endl;
+            return false;
+        }
+        shaders::Shader fsbBox(shaders::source::fsSourcebBox, GL_FRAGMENT_SHADER);
+
+        if (!fsbBox.compile())
+        {
+            std::cout << " Bounding Box fragment shader not compiled correctly" << std::endl;
+            return false;
+        }
+
+        m_bBoxShaderProgram = std::make_shared<shaders::ShaderProgram>();
+        m_bBoxShaderProgram->attachShader(vsbBox.getId());
+        m_bBoxShaderProgram->attachShader(fsbBox.getId());
+        m_bBoxShaderProgram->link();
+
+        // find Uniform for PNG texture
+        m_bBoxSamplerLocation = glGetUniformLocation(m_bBoxShaderProgram->getId(), "u_bBoxTexture");
+        m_offsetLocation = glGetUniformLocation(m_bBoxShaderProgram->getId(), "u_Offset");
+        m_scaleLocation = glGetUniformLocation(m_bBoxShaderProgram->getId(), "u_Scale");
+
+        // cleanUp
+        glDetachShader(m_shaderProgram->getId(), vs.getId());
+        glDetachShader(m_shaderProgram->getId(), fs.getId());
+        glDeleteShader(fs.getId());
+        glDeleteShader(vs.getId());
+
+        glDetachShader(m_bBoxShaderProgram->getId(), vsbBox.getId());
+        glDetachShader(m_bBoxShaderProgram->getId(), fsbBox.getId());
+        glDeleteShader(fsbBox.getId());
+        glDeleteShader(vsbBox.getId());
+
         glUseProgram(0);
+
         return true;
     }
 
@@ -131,6 +179,36 @@ namespace visualization::renderer
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
+    void OpenGLRenderer::initializebBoxTexture(const std::string &filepath)
+    {
+        int width, height, nrChannels;
+
+        stbi_set_flip_vertically_on_load(true);
+
+        unsigned char *data = stbi_load(filepath.c_str(), &width, &height, &nrChannels, 4);
+
+        if (!data)
+        {
+            std::cout << "Failed to load PNG: " << filepath << std::endl;
+        }
+
+        glGenTextures(1, &m_bBoxTextureId);
+        glBindTexture(GL_TEXTURE_2D, m_bBoxTextureId);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+
+        stbi_image_free(data);
+        glBindTexture(GL_TEXTURE_2D, 0);
+
+        std::cout << "Custom Box PNG loaded successfully! Dimensions: " << width << "x" << height << std::endl;
+    }
+
     void OpenGLRenderer::setViewPort()
     {
         glViewport(0, 0, m_config.windowParams.width, m_config.windowParams.height);
@@ -145,6 +223,7 @@ namespace visualization::renderer
         }
 
         glDeleteTextures(1, &m_textureId);
+        glDeleteTextures(1, &m_bBoxTextureId);
     }
 
     void OpenGLRenderer::render()
@@ -166,7 +245,13 @@ namespace visualization::renderer
             frame = m_currentFrame;
         }
 
-        if (nullptr != frame ) //|| camTex.data.size() != 614400)
+        std::shared_ptr<VisionData> visData = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(m_visDataMutex);
+            visData = m_visData;
+        }
+
+        if (nullptr == frame) //|| camTex.data.size() != 614400)
         {
             m_ctx->swapBuffers();
             std::cout << "Draw - camera Texture not OK " << std::endl;
@@ -188,6 +273,43 @@ namespace visualization::renderer
 
         m_quadMesh.draw();
 
+        if (visData != nullptr && visData->m_detectedObjects.has_value())
+        {
+            glUseProgram(m_bBoxShaderProgram->getId());
+
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, m_bBoxTextureId);
+            glUniform1i(m_bBoxSamplerLocation, 1);
+
+            float screenW = static_cast<float>(m_config.windowParams.width);
+            float screenH = static_cast<float>(m_config.windowParams.height);
+
+            for (const auto &obj : visData->m_detectedObjects.value())
+            {
+                //if (0 == obj.classId)
+                {
+                    float cx = obj.bBox.cx;
+                    float cy = obj.bBox.cy;
+                    float w = obj.bBox.w;
+                    float h = obj.bBox.h;
+
+                    // Transform to Normalized Device Coordinates
+                    float ndcCx = 1.0f - (cx / screenW) * 2.0f;
+                    float ndcCy = 1.0f - (cy / screenH) * 2.0f;
+
+                    float ndcW = w / screenW;
+                    float ndcH = h / screenH;
+
+                    glUniform2f(m_offsetLocation, ndcCx, ndcCy);
+                    glUniform2f(m_scaleLocation, ndcW, ndcH);
+
+                    m_quadMesh.draw();
+
+                    //break;
+                }
+            }
+        }
+
         m_ctx->swapBuffers();
     }
 
@@ -201,4 +323,15 @@ namespace visualization::renderer
             std::cout << "OpenGLRenderer::onFrameAvailable: Id: " << m_currentFrame->getMetadata().id << std::endl;
         }
     }
+
+    void OpenGLRenderer::onVisionDataAvailable(std::shared_ptr<VisionData> const &data)
+    {
+        std::lock_guard<std::mutex> lock(m_visDataMutex);
+        if (nullptr != data)
+        {
+            m_visData = data;
+            std::cout << "OpenGLRenderer::onVisionDataAvailable: Id: " << m_visData->id << std::endl;
+        }
+    }
+
 }

@@ -27,6 +27,11 @@ namespace perception::video::pipeline
         return result;
     }
 
+    void Orchestrator::registerListener(std::shared_ptr<api::IVisionListener> listener)
+    {
+        m_listeners.push_back(listener);
+    }
+
     void Orchestrator::startProcessing()
     {
         m_running = true;
@@ -35,9 +40,8 @@ namespace perception::video::pipeline
 
         cpu_set_t cpuset;
         CPU_ZERO(&cpuset);
-        CPU_SET(2, &cpuset); // Κλειδώνουμε το AI thread αποκλειστικά στον Πυρήνα 2
+        CPU_SET(4, &cpuset); // Pin AI thread to core
 
-        // 3. Εφαρμογή του affinity χρησιμοποιώντας το native handle του std::thread
         pthread_setaffinity_np(m_classifierThread.native_handle(), sizeof(cpu_set_t), &cpuset);
     }
 
@@ -65,7 +69,7 @@ namespace perception::video::pipeline
         if (nullptr == frame)
             return;
 
-        VisionData result = m_classifier->detectObjects(frame);
+        auto result = m_classifier->detectObjects(frame);
 
         cudaEventSynchronize(m_classifier->cudaFinished());
         // while (cudaEventQuery(m_classifier->cudaFinished()) == cudaErrorNotReady)
@@ -76,7 +80,7 @@ namespace perception::video::pipeline
         updateListeners(result);
     }
 
-    void Orchestrator::updateListeners(VisionData const &data)
+    void Orchestrator::updateListeners(std::shared_ptr<VisionData> const &data)
     {
         for (auto &listener : m_listeners)
         {

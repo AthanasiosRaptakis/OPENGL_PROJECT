@@ -38,7 +38,7 @@ namespace perception::classifier::YOLO
 
         bool init(std::string const &path);
 
-        VisionData detectObjects(std::shared_ptr<CameraFrame> const &frame);
+        std::shared_ptr<VisionData> detectObjects(std::shared_ptr<CameraFrame> const &frame);
         cudaEvent_t cudaFinished();
 
     private:
@@ -46,7 +46,7 @@ namespace perception::classifier::YOLO
         bindBuffers();
 
         void preprocess(std::shared_ptr<CameraFrame> const &frame);
-        void postprocess(VisionData &result);
+        void postprocess(std::shared_ptr<VisionData> &result);
 
         cudaStream_t m_stream = nullptr;
         cudaEvent_t m_cudaFinished;

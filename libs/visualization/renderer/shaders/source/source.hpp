@@ -3,19 +3,6 @@
 
 namespace visualization::renderer::shaders::source
 {
-
-    // Temporary Test Fragment Shader
-    /*
-    constexpr const char *fsSourceZeroCopy = R"glsl(
-        #version 320 es
-        precision mediump float;
-        out vec4 FragColor;
-        void main() {
-            FragColor = vec4(1.0, 0.0, 0.0, 1.0); // Pure Red
-        }
-    )glsl";
-    */
-
     // Fragment Shader Source for Zero Copy
 
     constexpr const char *fsSourceZeroCopy = R"glsl(
@@ -56,8 +43,8 @@ namespace visualization::renderer::shaders::source
         }
     )glsl";
 
-// Fragment Shader source code YUYV
-constexpr const char *fsSourceYUYV = R"glsl(
+    // Fragment Shader source code YUYV
+    constexpr const char *fsSourceYUYV = R"glsl(
     #version 320 es
     precision mediump float;
     
@@ -90,6 +77,45 @@ constexpr const char *fsSourceYUYV = R"glsl(
     }
 )glsl";
 
-}
+    // Bounding Box FragShader
+    constexpr const char *fsSourcebBox = R"glsl(
+    #version 320 es
+    precision mediump float;
+    
+    in vec2 vTexCoord; 
+    out vec4 FragColor;
+    
+    uniform sampler2D u_bBoxTexture;
+    
+    void main() {
+        vec4 texColor = texture(u_bBoxTexture, vTexCoord);
+        
+        if(texColor.a < 0.1) {
+            discard;
+        }
+        
+        FragColor = texColor;
+    }
+)glsl";
 
+    // Vertex Shader for Bounding Box
+    constexpr const char *vsSourcebBox = R"glsl(
+        #version 320 es
+        layout (location = 0) in vec3 aPos;
+        layout (location = 1) in vec2 aTexCoord;
+
+        out vec2 vTexCoord;
+
+        uniform vec2 u_Offset; 
+        uniform vec2 u_Scale; 
+
+        void main()
+        {
+            vec2 finalPos = (aPos.xy * u_Scale) + u_Offset;
+            
+            gl_Position = vec4(finalPos, aPos.z, 1.0);
+            vTexCoord = aTexCoord;
+        }
+    )glsl";
+}
 #endif

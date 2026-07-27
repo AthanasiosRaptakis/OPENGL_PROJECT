@@ -14,11 +14,15 @@ namespace perception::classifier::YOLO
 
         if (d_camera_input_raw)
             cudaFree(d_camera_input_raw);
+
         if (d_tensorrt_input)
             cudaFree(d_tensorrt_input);
 
         if (d_output)
             cudaFree(d_output);
+
+        if (m_cudaFinished)
+            cudaEventDestroy(m_cudaFinished);
     }
 
     bool YOLOv8::init(std::string const &path)
@@ -34,30 +38,24 @@ namespace perception::classifier::YOLO
         img_buf.strides[1] = 1280 * img_buf.strides[2]; // H stride (width * 4)
         img_buf.strides[0] = 720 * img_buf.strides[1];  // N stride
 
-        // Ασφαλές διπλό cast αν το d_camera_input_raw είναι ορισμένο ως int8_t* στο header
         img_buf.basePtr = reinterpret_cast<NVCVByte *>(reinterpret_cast<uint8_t *>(d_camera_input_raw));
 
         nvcv::TensorShape img_shape({1, 720, 1280, 4}, nvcv::TENSOR_NHWC);
         nvcv::TensorDataStridedCuda img_cuda_data(img_shape, nvcv::TYPE_U8, img_buf);
         m_tensorIn = nvcv::TensorWrapData(img_cuda_data);
 
-        // ** 2. Δημιουργία Ενδιάμεσων Tensors μέσω TensorShape **
         nvcv::TensorShape crop_shape({1, 720, 720, 4}, nvcv::TENSOR_NHWC);
         m_tensorCropOut = nvcv::Tensor(crop_shape, nvcv::TYPE_U8);
 
         nvcv::TensorShape resize_shape({1, 640, 640, 4}, nvcv::TENSOR_NHWC);
         m_tensorResizeOut = nvcv::Tensor(resize_shape, nvcv::TYPE_U8);
 
-        // ** 3. ΝΕΑ ΠΡΟΣΘΗΚΗ: Δημιουργία 3-κάναλου Tensor U8 για την έξοδο του CvtColor **
         nvcv::TensorShape rgb_u8_shape({1, 640, 640, 3}, nvcv::TENSOR_NHWC);
         m_tensorRgbU8 = nvcv::Tensor(rgb_u8_shape, nvcv::TYPE_U8);
 
-        // ** 4. Δημιουργία των Tensors για το Preprocessing και το TensorRT **
-        // 4.1 Ενδιάμεσος Tensor Float με 3 Κανάλια (NHWC) - Αλλαγή από 4 σε 3 κανάλια
         nvcv::TensorShape nhwc_shape({1, 640, 640, 3}, nvcv::TENSOR_NHWC);
         m_tensorTrtInput = nvcv::Tensor(nhwc_shape, nvcv::TYPE_F32);
 
-        // 4.2 Wrapping του d_tensorrt_input ως Καθαρό Planar NCHW με 3 Κανάλια (Παραμένει ως έχει)
         nvcv::TensorDataStridedCuda::Buffer nchw_buf;
         nchw_buf.strides[3] = sizeof(float);             // W stride
         nchw_buf.strides[2] = 640 * nchw_buf.strides[3]; // H stride
@@ -88,36 +86,36 @@ namespace perception::classifier::YOLO
         m_engine->setTensorAddress("num_detections", &d_output->num_detections);
     }
 
-    VisionData YOLOv8::detectObjects(std::shared_ptr<CameraFrame> const &frame)
+    std::shared_ptr<VisionData> YOLOv8::detectObjects(std::shared_ptr<CameraFrame> const &frame)
     {
         preprocess(frame);
 
         m_engine->forwardPass(m_stream);
 
-        VisionData result;
-        result.id = frame->getMetadata().id;
-        result.timestamp = frame->getMetadata().timestamp;
+        auto result = std::make_shared<VisionData>();
+        result->id = frame->getMetadata().id;
+        result->timestamp = frame->getMetadata().timestamp;
         postprocess(result);
 
         cudaEventRecord(m_cudaFinished, m_stream);
 
-        if (result.m_detectedObjects.has_value())
+        if (result->m_detectedObjects.has_value())
         {
-            std::cout << "[YOLOv8 LOG] Frame ID: " << result.id
-                      << " | Timestamp: " << result.timestamp
-                      << " | Total Detections: " << result.m_detectedObjects->size() << "\n";
+            std::cout << "[YOLOv8 LOG] Frame ID: " << result->id
+                      << " | Timestamp: " << result->timestamp
+                      << " | Total Detections: " << result->m_detectedObjects->size() << "\n";
 
-            for (size_t i = 0; i < result.m_detectedObjects->size(); ++i)
+            for (size_t i = 0; i < result->m_detectedObjects->size(); ++i)
             {
-                const auto &obj = (*result.m_detectedObjects)[i];
+                const auto &obj = (*result->m_detectedObjects)[i];
                 std::cout << "  -> [" << i << "] Class ID: " << obj.classId
-                          << " | BBox: [" << obj.bBox.x1 << ", " << obj.bBox.y1
-                          << ", " << obj.bBox.x2 << ", " << obj.bBox.y2 << "]\n";
+                          << " | BBox: [" << obj.bBox.cx << ", " << obj.bBox.cy
+                          << ", " << obj.bBox.w << ", " << obj.bBox.h << "]\n";
             }
         }
         else
         {
-            std::cout << "[YOLOv8 LOG] Frame ID: " << result.id << " | No detection data available (nullopt).\n";
+            std::cout << "[YOLOv8 LOG] Frame ID: " << result->id << " | No detection data available" << std::endl;
         }
 
         return result;
@@ -132,8 +130,9 @@ namespace perception::classifier::YOLO
         size_t bytes_to_copy = frame->getMetadata().w * frame->getMetadata().h * 4 * sizeof(uint8_t);
         cudaMemcpyAsync(d_camera_input_raw, frame->getData().data(), bytes_to_copy, cudaMemcpyHostToDevice, m_stream);
 
-        m_crop(m_stream, m_tensorIn, m_tensorCropOut, nvcv::Size2D{720, 720});
-        m_resize(m_stream, m_tensorCropOut, m_tensorResizeOut, NVCV_INTERP_LINEAR);
+        // m_crop(m_stream, m_tensorIn, m_tensorCropOut, nvcv::Size2D{720, 720});
+        // m_resize(m_stream, m_tensorCropOut, m_tensorResizeOut, NVCV_INTERP_LINEAR);
+        m_resize(m_stream, m_tensorIn, m_tensorResizeOut, NVCV_INTERP_LINEAR);
 
         m_cvtColor(m_stream, m_tensorResizeOut, m_tensorRgbU8, NVCV_COLOR_RGBA2RGB);
 
@@ -142,45 +141,35 @@ namespace perception::classifier::YOLO
         m_reformat(m_stream, m_tensorTrtInput, m_tensorTrtFinal);
     }
 
-    void YOLOv8::postprocess(VisionData &result)
+    void YOLOv8::postprocess(std::shared_ptr<VisionData> &result)
     {
         cudaMemcpyAsync(cpu_output, d_output, sizeof(DetectionOutput), cudaMemcpyDeviceToHost, m_stream);
 
-        cudaStreamSynchronize(m_stream);
+        // cudaStreamSynchronize(m_stream);
 
         size_t count = cpu_output->num_detections;
 
-        result.m_detectedObjects.emplace();
-        result.m_detectedObjects->reserve(count);
+        result->m_detectedObjects.emplace();
+        result->m_detectedObjects->reserve(count);
 
-        float scale_back = 720.0f / 640.0f;
-
-        // for (size_t i = 0; i < count; ++i)
-        //{
-        //     ClassId id = cpu_output->classes[i];
-        //     float x1 = (cpu_output->boxes[i * 4] * scale_back) + 280.0f;
-        //     float y1 = cpu_output->boxes[i * 4 + 1] * scale_back;
-        //     float x2 = (cpu_output->boxes[i * 4 + 2] * scale_back) + 280.0f;
-        //     float y2 = cpu_output->boxes[i * 4 + 3] * scale_back;
-
-        //    result.m_detectedObjects->push_back({{x1, y1, x2, y2}, id});
-        //}
+        float scale_x = 1280.0f / 640.0f;
+        float scale_y = 720.0f / 640.0f;
 
         for (size_t i = 0; i < count; ++i)
         {
             ClassId id = cpu_output->classes[i];
 
-            float raw_cx = cpu_output->boxes[i * 4 + 0];
+            float raw_cx = cpu_output->boxes[i * 4];
             float raw_cy = cpu_output->boxes[i * 4 + 1];
             float raw_w = cpu_output->boxes[i * 4 + 2];
             float raw_h = cpu_output->boxes[i * 4 + 3];
 
-            float cx = (raw_cx * scale_back) + 280.0f;
-            float cy = raw_cy * scale_back;
-            float w = raw_w * scale_back;
-            float h = raw_h * scale_back;
+            float cx = raw_cx * scale_x;
+            float cy = raw_cy * scale_y;
+            float w = raw_w * scale_x;
+            float h = raw_h * scale_y;
 
-            result.m_detectedObjects->push_back({{cx, cy, w, h}, id});
+            result->m_detectedObjects->push_back({{cx, cy, w, h}, id});
         }
     }
 }

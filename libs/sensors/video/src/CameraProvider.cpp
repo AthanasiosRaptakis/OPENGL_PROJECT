@@ -14,6 +14,16 @@ namespace sensors::video
     {
         m_control->setCameraCallback([this](std::shared_ptr<api::CameraFrame> const &frame) -> void
                                      {
+                                         static bool isPinned = false;
+                                         if (!isPinned)
+                                         {
+                                             cpu_set_t cpuset;
+                                             CPU_ZERO(&cpuset);
+                                             CPU_SET(0, &cpuset);
+                                             pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &cpuset);
+                                             isPinned = true;
+                                         }
+
                                          std::lock_guard<std::mutex> lock(m_frameMutex);
                                          m_frame = frame;
 
@@ -70,6 +80,12 @@ namespace sensors::video
 
         m_decoderThread = std::thread(&CameraProvider::decode, this);
         std::cout << " Start Decoding Camera Frames!!  " << std::endl;
+
+        cpu_set_t cpuset;
+        CPU_ZERO(&cpuset);
+        CPU_SET(2, &cpuset); // Pin AI thread to core
+
+        pthread_setaffinity_np(m_decoderThread.native_handle(), sizeof(cpu_set_t), &cpuset);
     }
 
     void CameraProvider::decodeFrame()

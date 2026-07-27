@@ -15,10 +15,10 @@ namespace perception::video::api
 
     struct BoundingBox
     {
-        float x1 = 0.0; // uper left
-        float y1 = 0.0;
-        float x2 = 0.0; // down right
-        float y2 = 0.0;
+        float cx = 0.0;
+        float cy = 0.0;
+        float w = 0.0;
+        float h = 0.0;
     };
 
     struct detectedObject

@@ -54,6 +54,7 @@ public:
         m_AIPipeline->init("/home/thanos/models/yolov8x_with_nms.engine");
 
         m_cameraProvider->registerCameraListener(m_AIPipeline);
+        m_AIPipeline->registerListener(m_renderer);
     }
 
     void startObjectDetection()

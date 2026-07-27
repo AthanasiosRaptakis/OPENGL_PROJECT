@@ -30,7 +30,7 @@ namespace perception::video::pipeline
 
         void onFrameAvailable(std::shared_ptr<sensors::video::api::CameraFrame> const &frame) override;
 
-        void updateListeners(VisionData const &data);
+        void updateListeners(std::shared_ptr<VisionData> const &data);
 
         void startProcessing();
 

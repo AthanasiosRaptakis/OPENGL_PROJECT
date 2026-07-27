@@ -8,6 +8,14 @@ namespace visualization::renderer::shaders
         m_programId = glCreateProgram();
     }
 
+    ShaderProgram::~ShaderProgram()
+    {
+        if (m_programId != 0)
+        {
+            glDeleteProgram(m_programId);
+        }
+    }
+
     void ShaderProgram::attachShader(GLuint shader)
     {
         glAttachShader(m_programId, shader);
